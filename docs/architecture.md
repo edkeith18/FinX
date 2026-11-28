@@ -14,7 +14,7 @@ flowchart TD
   S["Azure Static Web Apps\nstatic hosting"]
   F["Azure Functions\nauthenticated CRUD + batch API"]
   Q[("Azure SQL Database")]
-  A -. "download client app" .-> S
+  S -->|"Serves Blazor application files to browser"| A
   A <-- "HTTPS / JSON" --> F
   F <-- "authorized parameterized queries" --> Q
 ```

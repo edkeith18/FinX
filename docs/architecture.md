@@ -19,6 +19,10 @@ flowchart TD
   F <-- "authorized parameterized queries" --> Q
 ```
 
+## Project structure
+
+`FinX.Console` and `FinX.Web` both reference `FinX.Engine`. Engine is a C# library for statement detection, shredding, normalization, and financial rules. Keep it compatible with WebAssembly and independent of both entry points. Console exercises Engine with local files during development. Web owns the browser workflow and calls Azure Functions for persistence.
+
 ## Responsibilities
 
 | Layer | Responsibilities |

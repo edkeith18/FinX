@@ -55,4 +55,4 @@ Transaction categorization or editing, Excel-like bulk edits, splitting, financi
 
 ## Implementation guidance
 
-Run parsing and application-specific logic in the client where practical. Keep Azure Functions limited to authenticated CRUD/batch persistence plus integrity checks. Do not allow arbitrary browser-issued SQL. Protect credentials and use synthetic or properly redacted sample PDFs in the repository. Decide the first supported institution before implementing its shredder.
+Implement parsing and financial logic in `FinX.Engine`. Exercise it locally through `FinX.Console`, then call the same library from `FinX.Web` in the browser. Keep Azure Functions limited to authenticated CRUD/batch persistence plus integrity checks. Do not allow arbitrary browser-issued SQL. Protect credentials and use synthetic or properly redacted sample PDFs in the repository. Decide the first supported institution before implementing its shredder.

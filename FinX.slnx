@@ -1,5 +1,7 @@
 <Solution>
   <Folder Name="/src/">
-    <Project Path="src/FinX.Core/FinX.Core.csproj" />
+    <Project Path="src/FinX.Console/FinX.Console.csproj" />
+    <Project Path="src/FinX.Engine/FinX.Engine.csproj" />
+    <Project Path="src/FinX.Web/FinX.Web.csproj" />
   </Folder>
 </Solution>

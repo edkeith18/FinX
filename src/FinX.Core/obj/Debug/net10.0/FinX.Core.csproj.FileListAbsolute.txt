@@ -1,0 +1,12 @@
+/Users/edkeith/IvyTronics/FinX/src/FinX.Core/bin/Debug/net10.0/FinX.Core.deps.json
+/Users/edkeith/IvyTronics/FinX/src/FinX.Core/bin/Debug/net10.0/FinX.Core.dll
+/Users/edkeith/IvyTronics/FinX/src/FinX.Core/bin/Debug/net10.0/FinX.Core.pdb
+/Users/edkeith/IvyTronics/FinX/src/FinX.Core/obj/Debug/net10.0/FinX.Core.GeneratedMSBuildEditorConfig.editorconfig
+/Users/edkeith/IvyTronics/FinX/src/FinX.Core/obj/Debug/net10.0/FinX.Core.AssemblyInfoInputs.cache
+/Users/edkeith/IvyTronics/FinX/src/FinX.Core/obj/Debug/net10.0/FinX.Core.AssemblyInfo.cs
+/Users/edkeith/IvyTronics/FinX/src/FinX.Core/obj/Debug/net10.0/FinX.Core.csproj.CoreCompileInputs.cache
+/Users/edkeith/IvyTronics/FinX/src/FinX.Core/obj/Debug/net10.0/FinX.Core.sourcelink.json
+/Users/edkeith/IvyTronics/FinX/src/FinX.Core/obj/Debug/net10.0/FinX.Core.dll
+/Users/edkeith/IvyTronics/FinX/src/FinX.Core/obj/Debug/net10.0/refint/FinX.Core.dll
+/Users/edkeith/IvyTronics/FinX/src/FinX.Core/obj/Debug/net10.0/FinX.Core.pdb
+/Users/edkeith/IvyTronics/FinX/src/FinX.Core/obj/Debug/net10.0/ref/FinX.Core.dll

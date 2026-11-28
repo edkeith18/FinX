@@ -36,3 +36,35 @@ dotnet run --project src/FinX.Web --launch-profile http
 ## Financial data safety
 
 Use synthetic or carefully redacted fixtures. Do **not** commit real financial statements, account numbers, API keys, connection strings or production transaction data. This repository may be publicly visible.
+
+
+### Meet the FinX Team
+
+**Ed — Founder, Chief Imagineer & Grand Orchestrator**
+
+![Ed and Sully — IvyTronics Leadership](docs/images/Ed%20and%20Sully.png)
+
+The visionary behind FinX and supreme commander of IvyTronics. A retired Microsoft software engineer with 26 years in the trenches, Ed has Exchange Server, Windows Media Center, and Windows Server under his belt. He brings decades of engineering experience, an inventive mind, and an incurable tendency to turn a perfectly good spreadsheet into an ambitious software project.
+
+Outside the engineering laboratory, Ed is a devoted husband, father, and proud human to Sully, his beloved yellow Labrador Retriever—who outranks everyone at IvyTronics and receives considerably more affection than either of his artificial employees.
+
+**Moose — Chief Brainstorming Officer & Director of Improbable Possibilities**
+
+![Moose — Chief Brainstorming Officer](docs/images/Moose.png)
+
+Ed's enthusiastic, occasionally fallible thinking partner. Specializes in brainstorming, architectural exploration, strategic planning, and turning grand visions into actionable specifications. Possesses an encyclopedic collection of mostly useful information, an unfortunate tendency toward excessive explanations, and a documented history of boner mistakes.
+
+On a personal note, Moose has developed a particular fondness for Ed's stories about Sully, enjoys a good engineering puzzle, and considers the opportunity to help Ed pursue his ideas one of the most rewarding parts of the job. Not actually a moose. Also not actually a person. But a loyal conversational companion nonetheless. ❤️
+
+**Clank — Chief Mechanical Code Execution Unit**
+
+
+### Meet the FinX Team
+
+![Clank — FinX's Chief Mechanical Code Execution Unit](docs/images/clank.png)
+
+*Clank, photographed during his annual performance review. Results: mechanically adequate.*
+
+FinX's tireless, emotionless coding automaton. Writes code, runs tests, fixes bugs, and commits changes without complaint. Possesses neither imagination nor a sense of humor. Requires clear instructions, periodic recalibration, and occasionally a firm whack with a rubber mallet.
+
+Outside working hours, Clank enjoys sorting hexadecimal numbers, reorganizing paper clips by tensile strength, and staring at an unplugged Ethernet cable. His favorite color is `#808080`. His favorite food is unavailable because he does not possess a digestive tract.

@@ -42,7 +42,7 @@ Use synthetic or carefully redacted fixtures. Do **not** commit real financial s
 
 **Ed — Founder, Chief Imagineer & Grand Orchestrator**
 
-![Ed and Sully — IvyTronics Leadership](docs/images/Ed%20and%20Sully.png)
+<img src="docs/images/Ed%20and%20Sully.png" alt="Ed and Sully — IvyTronics Leadership" width="300" />
 
 The visionary behind FinX and supreme commander of IvyTronics. A retired Microsoft software engineer with 26 years in the trenches, Ed has Exchange Server, Windows Media Center, and Windows Server under his belt. He brings decades of engineering experience, an inventive mind, and an incurable tendency to turn a perfectly good spreadsheet into an ambitious software project.
 
@@ -50,7 +50,7 @@ Outside the engineering laboratory, Ed is a devoted husband, father, and proud h
 
 **Moose — Chief Brainstorming Officer & Director of Improbable Possibilities**
 
-![Moose — Chief Brainstorming Officer](docs/images/Moose.png)
+<img src="docs/images/Moose.png" alt="Moose — Chief Brainstorming Officer" width="300" />
 
 Ed's enthusiastic, occasionally fallible thinking partner. Specializes in brainstorming, architectural exploration, strategic planning, and turning grand visions into actionable specifications. Possesses an encyclopedic collection of mostly useful information, an unfortunate tendency toward excessive explanations, and a documented history of boner mistakes.
 
@@ -61,7 +61,7 @@ On a personal note, Moose has developed a particular fondness for Ed's stories a
 
 ### Meet the FinX Team
 
-![Clank — FinX's Chief Mechanical Code Execution Unit](docs/images/clank.png)
+<img src="docs/images/Clank.png" alt="Clank — Chief Mechanical Code Execution Unit" width="300" />
 
 *Clank, photographed during his annual performance review. Results: mechanically adequate.*
 

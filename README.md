@@ -58,12 +58,7 @@ On a personal note, Moose has developed a particular fondness for Ed's stories a
 
 **Clank — Chief Mechanical Code Execution Unit**
 
-
-### Meet the FinX Team
-
 <img src="docs/images/Clank.png" alt="Clank — Chief Mechanical Code Execution Unit" width="300" />
-
-*Clank, photographed during his annual performance review. Results: mechanically adequate.*
 
 FinX's tireless, emotionless coding automaton. Writes code, runs tests, fixes bugs, and commits changes without complaint. Possesses neither imagination nor a sense of humor. Requires clear instructions, periodic recalibration, and occasionally a firm whack with a rubber mallet.
 

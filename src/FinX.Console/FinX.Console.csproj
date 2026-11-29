@@ -11,4 +11,9 @@
     <ProjectReference Include="../FinX.Engine/FinX.Engine.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.2" />
+    <PackageReference Include="Microsoft.Data.SqlClient.Extensions.Azure" Version="7.1.2" />
+  </ItemGroup>
+
 </Project>

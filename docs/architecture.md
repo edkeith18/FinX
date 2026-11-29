@@ -21,7 +21,7 @@ flowchart TD
 
 ## Project structure
 
-`FinX.Console` and `FinX.Web` both reference `FinX.Engine`. Engine is a C# library for statement detection, shredding, normalization, and financial rules. Keep it compatible with WebAssembly and independent of both entry points. Console exercises Engine with local files during development. Web owns the browser workflow and calls Azure Functions for persistence.
+`FinX.Console` and `FinX.Web` both reference `FinX.Engine`. Engine is a C# library for statement detection, shredding, normalization, and financial rules. Keep it compatible with WebAssembly and independent of both entry points. Console exercises Engine with local files during development. For the explicitly scoped database connectivity experiment, Console connects directly to Azure SQL. This is a temporary development exception; the future Blazor browser workflow calls Azure Functions for persistence and never connects directly to SQL.
 
 ## Responsibilities
 

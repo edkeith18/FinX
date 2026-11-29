@@ -17,7 +17,7 @@ See [Architecture](docs/architecture.md) and [Milestone 1 — FinX Hello World](
 
 ## Status
 
-Milestone 1 has a three-project scaffold. Both entry points display the shared Engine version.
+Milestone 1 has a three-project scaffold. Both entry points display the shared Engine version. `FinX.Console` also contains a direct Azure SQL Hello World connectivity experiment; the code is implemented, but a live database read/write has not yet been verified.
 
 | Project | Responsibility |
 |---|---|

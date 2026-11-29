@@ -1,6 +1,6 @@
 # Milestone 1 — FinX Hello World
 
-**Status:** In progress
+**Status:** In progress — the direct console-to-Azure SQL connectivity experiment is verified; PDF import and Azure Functions persistence remain planned.
 
 ## Goal
 
@@ -38,6 +38,7 @@ The contract may evolve for layout data, statement metadata and extraction valid
 
 ## Acceptance criteria
 
+- [x] **Console SQL connectivity experiment:** `FinX.Console` connects to Azure SQL using Microsoft Entra authentication, inserts messages into `HelloWorld`, and reads them back by ID. Two inserted records were independently confirmed in Azure SQL Query Editor and retrieved by ID after restarting the console, verifying persistence.
 - [ ] The browser accepts a PDF selection.
 - [ ] A recognized PDF selects the correct institution-specific shredder.
 - [ ] The first supported test statement yields the expected complete set of dates, descriptions and amounts.

@@ -20,9 +20,15 @@ Security and data integrity take precedence over architectural preferences, whic
 ## Development Practices
 
 - Read `docs/architecture.md` and the active milestone specification before changing code.
-- Keep changes incremental and focused on the active milestone. Update specs when design decisions evolve.
-- Whenever a change materially advances a milestone or changes the project's build or execution instructions, update the README Status section as part of the same commit.
-- Ensure that status statements reflect verified implementation, not planned work.
+- Keep changes incremental and focused on the active milestone.
+- Update specifications when architectural decisions or requirements change.
+- Build and run relevant tests before declaring work complete. Explicitly report anything that could not be verified.
+- Keep `README.md` concise. It should describe FinX, its major components, current status, and basic build/run instructions.
+- Update the README Status section only when a meaningful capability has been implemented or its verification status changes. Clearly distinguish implemented, verified, and planned functionality.
+- Include relevant README updates in the same commit as the corresponding code changes.
+- Place detailed setup instructions, troubleshooting notes, and temporary experiment documentation in appropriate files under `docs/`, not in the README.
+- Update docs/architecture.md only when an architectural decision or principle changes, not merely to describe implementation progress or temporary experiments.
+- When completing work associated with an active milestone, update its acceptance criteria to reflect verified progress. Never mark an item complete without sufficient verification.
 
 ## Current Milestone
 

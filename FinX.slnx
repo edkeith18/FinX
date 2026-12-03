@@ -1,7 +1,25 @@
 <Solution>
+  <Folder Name="/docs/">
+    <File Path="docs/architecture.md" />
+    <File Path="docs/milestone-01-hello-world.md" />
+  </Folder>
+  <Folder Name="/docs/images/">
+    <File Path="docs/images/Clank.png" />
+    <File Path="docs/images/Ed and Sully.png" />
+    <File Path="docs/images/Moose.png" />
+  </Folder>
+  <Folder Name="/docs/sql/">
+    <File Path="docs/sql/hello-world.sql" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".gitignore" />
+    <File Path="AGENTS.md" />
+    <File Path="README.md" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/FinX.Console/FinX.Console.csproj" />
     <Project Path="src/FinX.Engine/FinX.Engine.csproj" />
+    <Project Path="src/FinX.Functions/FinX.Functions.csproj" />
     <Project Path="src/FinX.Web/FinX.Web.csproj" />
   </Folder>
 </Solution>

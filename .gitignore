@@ -5,6 +5,14 @@
 # VS Code
 .vscode/
 
+# Visual Studio local workspace files
+.vs/
+
+# Visual Studio publishing configuration
+**/Properties/PublishProfiles/
+**/Properties/ServiceDependencies/
+**/Properties/serviceDependencies*.json
+
 # User-specific files
 *.user
 *.suo
@@ -14,3 +22,4 @@
 
 # Local secrets
 appsettings.Development.json
+local.settings.json

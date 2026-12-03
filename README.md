@@ -17,13 +17,14 @@ See [Architecture](docs/architecture.md) and [Milestone 1 — FinX Hello World](
 
 ## Status
 
-Milestone 1 has a three-project scaffold. Both entry points display the shared Engine version. `FinX.Console` also contains a direct Azure SQL Hello World connectivity experiment; the code is implemented, but a live database read/write has not yet been verified.
+Direct Azure SQL reads and writes in `FinX.Console` are verified. The deployed `FinX.Functions` endpoint retrieved two Hello World records from Azure SQL using its system-assigned managed identity. Function-to-SQL writes remain untested.
 
 | Project | Responsibility |
 |---|---|
 | `FinX.Engine` | Shared C# library for statement parsing and financial logic |
 | `FinX.Console` | Local command-line entry point for developing and testing Engine |
 | `FinX.Web` | Blazor WebAssembly entry point for browser workflows |
+| `FinX.Functions` | Isolated Azure Functions HTTP API |
 
 Run from the repository root with the .NET 10 SDK.
 

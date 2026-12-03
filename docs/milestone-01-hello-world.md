@@ -1,6 +1,6 @@
 # Milestone 1 — FinX Hello World
 
-**Status:** Planned
+**Status:** In progress
 
 ## Goal
 
@@ -48,6 +48,20 @@ The contract may evolve for layout data, statement metadata and extraction valid
 - [ ] Unsupported, ambiguous or malformed statements produce useful errors and no partial imports.
 - [ ] Extraction validates counts/totals where present and reports imported record count.
 - [ ] Synthetic fixtures/tests cover success, duplicate and unsupported-format cases.
+
+## Completed infrastructure experiments
+
+### Direct console-to-SQL connectivity — Verified November 29, 2026
+
+`FinX.Console` connected directly to Azure SQL using Microsoft Entra authentication, inserted two `HelloWorld` records, and retrieved them after restarting the console, verifying persistence and direct SQL reads/writes. This is a temporary experiment, not the intended client architecture.
+
+### Azure Function-to-SQL read connectivity — Verified December 2, 2026
+
+Deployed a .NET 10 isolated-worker Function to `finx-api-central-c16772b9` (Central US, Flex Consumption). The Function exposes `GET /api/hello-world?id=<int>` with Function-level authorization, uses its system-assigned managed identity to read `dbo.HelloWorld` in the `FinX` database, and reads server/database settings from `FinXSqlServer` and `FinXSqlDatabase`.
+
+Verified the deployed endpoint retrieves existing records with IDs 1 and 2, returns HTTP 400 for an invalid ID and HTTP 404 for a missing row, and rejects missing or invalid Function keys with HTTP 401. This establishes the authenticated HTTP-to-Function-to-SQL **read** path.
+
+**Still unverified:** Function-to-SQL writes and `FinX.Console` calls through HTTP. `FinX.Console` still connects directly to SQL. PDF ingestion and transaction processing remain unimplemented; Milestone 1 is still in progress.
 
 ## Not included
 

@@ -17,7 +17,7 @@ See [Architecture](docs/architecture.md) and [Milestone 1 — FinX Hello World](
 
 ## Status
 
-Direct Azure SQL reads and writes in `FinX.Console` are verified. The deployed `FinX.Functions` endpoint retrieved two Hello World records from Azure SQL using its system-assigned managed identity. Function-to-SQL writes remain untested.
+Azure SQL reads and writes are verified through the deployed, function-key-protected Hello World GET and POST endpoints. Milestone 1 remains in progress. PDF import, transaction persistence and the transaction grid are planned.
 
 | Project | Responsibility |
 |---|---|

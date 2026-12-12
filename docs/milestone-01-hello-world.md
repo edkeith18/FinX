@@ -1,6 +1,6 @@
 # Milestone 1 — FinX Hello World
 
-**Status:** In progress — the direct console-to-Azure SQL connectivity experiment is verified; PDF import and Azure Functions persistence remain planned.
+**Status:** In progress. Both the console and the deployed Hello World HTTP API have verified read and write access to Azure SQL. PDF import, transaction persistence and the transaction grid remain planned.
 
 ## Goal
 
@@ -39,6 +39,8 @@ The contract may evolve for layout data, statement metadata and extraction valid
 ## Acceptance criteria
 
 - [x] **Console SQL connectivity experiment:** `FinX.Console` connects to Azure SQL using Microsoft Entra authentication, inserts messages into `HelloWorld`, and reads them back by ID. Two inserted records were independently confirmed in Azure SQL Query Editor and retrieved by ID after restarting the console, verifying persistence.
+- [x] **Azure Function-to-SQL read experiment:** The deployed, authenticated GET endpoint retrieves Hello World records by ID.
+- [x] **Azure Function-to-SQL write experiment:** The authenticated POST inserted a Hello World record in Azure SQL and returned HTTP 201 with the SQL-generated ID and UTC creation time. GET retrieved the new record by ID, confirming persistence.
 - [ ] The browser accepts a PDF selection.
 - [ ] A recognized PDF selects the correct institution-specific shredder.
 - [ ] The first supported test statement yields the expected complete set of dates, descriptions and amounts.
@@ -62,7 +64,13 @@ Deployed a .NET 10 isolated-worker Function to `finx-api-central-c16772b9` (Cent
 
 Verified the deployed endpoint retrieves existing records with IDs 1 and 2, returns HTTP 400 for an invalid ID and HTTP 404 for a missing row, and rejects missing or invalid Function keys with HTTP 401. This establishes the authenticated HTTP-to-Function-to-SQL **read** path.
 
-**Still unverified:** Function-to-SQL writes and `FinX.Console` calls through HTTP. `FinX.Console` still connects directly to SQL. PDF ingestion and transaction processing remain unimplemented; Milestone 1 is still in progress.
+### Deployed HTTP read and write verification
+
+Both functions were deployed successfully through the VS Code Azure Functions extension, including its right-click deployment option. Tests with `curl` confirmed function-key authentication and the following sequence against the live Azure SQL database.
+
+1. `ReadHelloWorld` (`GET /api/hello-world?id=<int>`) retrieved an existing record.
+2. `CreateHelloWorld` (`POST /api/hello-world`) inserted a message into `dbo.HelloWorld` and returned HTTP 201 Created with the new ID, message and UTC creation time.
+3. `ReadHelloWorld` retrieved the inserted record using the returned ID, confirming persistence.
 
 ## Not included
 

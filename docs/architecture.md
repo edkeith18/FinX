@@ -104,6 +104,12 @@ Future batch persistence must validate the account and input lengths and assign 
 
 Indexes on `Finance.Account.FinancialInstitutionId` and `Finance.Statement.AccountId` support parent joins. The unique index on `(StatementId, StatementTransactionNumber)` also supports the transaction join.
 
+## Institution and account names
+
+Every shredder supplies a canonical `Statement.FinancialInstitution` and a meaningful default `Statement.SuggestedAccountName`. A positively identified format can establish the institution without a separate PDF lookup. For Costco Visa, the institution is `Citibank` and the suggestion is `Costco Visa`.
+
+Future persistence will automatically create the institution on first encounter. When creating an account, the user can accept or customize the suggestion. A suggestion must never overwrite a user-defined name. Automatically associate subsequent statements only when the server can authorize an unambiguous match within the institution. Otherwise require user resolution. A truncated identifier is never a globally unique key.
+
 ## Primary account identification
 
 Every shredder must attempt to extract the printed primary account identifier. Only the institution-specific shredder interprets labels, masking and layout. It must exclude supplemental identifiers such as authorized-user cards. Shared code consumes `Statement.PrimaryAccount` uniformly.

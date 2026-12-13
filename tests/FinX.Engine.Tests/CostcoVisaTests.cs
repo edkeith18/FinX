@@ -11,7 +11,8 @@ public class CostcoVisaTests
     {
         using var input = Fixture();
         var statement = StatementReader.Read(input);
-        Assert.Equal("Costco Visa", statement.Institution);
+        Assert.Equal("Citibank", statement.FinancialInstitution);
+        Assert.Equal("Costco Visa", statement.SuggestedAccountName);
         Assert.Equal(new DateOnly(2027, 1, 15), statement.EndingDate);
         Assert.Equal(50m, statement.PreviousBalance);
         Assert.Equal(20m, statement.EndingBalance);

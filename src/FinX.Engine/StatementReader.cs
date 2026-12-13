@@ -31,7 +31,8 @@ public sealed record AccountIdentification
     public override string ToString() => Status.ToString();
 }
 
-public sealed record Statement(string Institution, AccountIdentification PrimaryAccount,
+public sealed record Statement(string FinancialInstitution, string SuggestedAccountName,
+    AccountIdentification PrimaryAccount,
     DateOnly EndingDate, decimal PreviousBalance,
     decimal EndingBalance, IReadOnlyList<StatementTransaction> Transactions);
 
@@ -40,7 +41,10 @@ public sealed record StatementTransaction(DateOnly? SaleDate, DateOnly PostDate,
 internal interface IStatementShredder
 {
     bool CanHandle(PdfDocument document);
-    /// <summary>Extract the primary account identifier or report missing or ambiguous evidence.</summary>
+    /// <summary>
+    /// Supply the canonical institution and a suggested account name for the recognized format.
+    /// Extract the primary account identifier or report missing or ambiguous evidence.
+    /// </summary>
     Statement Shred(PdfDocument document);
 }
 

@@ -20,13 +20,13 @@ Implement **one institution and one known PDF layout** first. A second layout ca
 
 Each single-user deployment has a separate Azure SQL database. The [schema diagram and column definitions](architecture.md#financial-database-schema) describe the four tables in the `Finance` schema. Each `FinancialTransaction` belongs to a `Statement`, which references an `Account` under a `FinancialInstitution`. Only the internal account ID identifies the account uniquely. The optional printed identifier may be masked or shared.
 
-Future imports must save the statement and all rows atomically. Hash the original PDF bytes with SHA-256 for the unique `FileHash`. Do not store the PDF in SQL. Assign `StatementTransactionNumber` from the extracted order starting at 1 for each statement, including repeated identical rows.
+Future imports will follow the [institution creation, account naming and matching rules](architecture.md#institution-and-account-names). They must save the statement and all rows atomically. Hash the original PDF bytes with SHA-256 for the unique `FileHash`. Do not store the PDF in SQL. Assign `StatementTransactionNumber` from the extracted order starting at 1 for each statement, including repeated identical rows.
 
 [financial-schema.sql](sql/financial-schema.sql) · [verify-financial-schema.sql](sql/verify-financial-schema.sql)
 
 ## Local statement extraction
 
-`StatementReader.Read(Stream)` opens the PDF with PdfPig and requires exactly one matching `IStatementShredder`. Each shredder implements `CanHandle(PdfDocument)` and `Shred(PdfDocument)`. The returned statement includes institution, primary account identification, ending date, previous and ending balances, and ordered transactions with nullable sale date, post date, description and signed decimal amount.
+`StatementReader.Read(Stream)` opens the PDF with PdfPig and requires exactly one matching `IStatementShredder`. Each shredder implements `CanHandle(PdfDocument)` and `Shred(PdfDocument)`. The returned statement includes the canonical financial institution and suggested account name for the recognized format, primary account identification, ending date, previous and ending balances, and ordered transactions with nullable sale date, post date, description and signed decimal amount.
 
 Every shredder must attempt primary account extraction. `Statement.PrimaryAccount` carries the printed identifier when present and a null identifier for missing or ambiguous results. Costco Visa compares the statement account labels in page headers and the payment slip. Repeated identical values agree. Cardholder numbers never serve as a fallback.
 
@@ -43,6 +43,7 @@ The local reference check confirmed 11 rows, including a payment with no sale da
 - [ ] Confirm that rerunning the deployment leaves the existing schema and data intact.
 - [ ] The browser accepts a PDF selection.
 - [x] A recognized Costco Visa PDF selects the correct institution-specific shredder.
+- [x] Synthetic tests verify that Costco Visa returns `Citibank` as `FinancialInstitution` and `Costco Visa` as `SuggestedAccountName`.
 - [x] The Costco Visa shredder returns the primary statement identifier independently of supplemental cards. Synthetic tests verify masked, missing and conflicting identifiers.
 - [x] The first supported test statement yields the expected complete set of dates, descriptions and amounts.
 - [ ] A single authenticated batch API call writes the statement and transactions atomically.

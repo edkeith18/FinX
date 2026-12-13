@@ -41,7 +41,7 @@ internal sealed class CostcoVisaShredder : IStatementShredder
             throw new InvalidDataException("Transactions do not reconcile with the statement totals.");
 
         var account = ReadPrimaryAccount(document, cover, summary);
-        return new Statement("Costco Visa", account, end, previous, balance, rows.AsReadOnly());
+        return new Statement("Citibank", "Costco Visa", account, end, previous, balance, rows.AsReadOnly());
     }
 
     private static AccountIdentification ReadPrimaryAccount(PdfDocument document, PdfLine[] cover, PdfLine[] summary)

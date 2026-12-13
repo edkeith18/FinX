@@ -7,7 +7,8 @@ internal static class StatementReport
     {
         var account = statement.PrimaryAccount;
         var rows = statement.Transactions;
-        output.WriteLine($"Financial institution: {statement.Institution}");
+        output.WriteLine($"Financial institution: {statement.FinancialInstitution}");
+        output.WriteLine($"Suggested account name: {statement.SuggestedAccountName}");
         output.WriteLine($"Primary account identifier: {account.Identifier ?? account.Status.ToString()}");
         output.WriteLine($"Statement date: {Date(statement.EndingDate)}");
         output.WriteLine($"Previous balance: {Money(statement.PreviousBalance)}");

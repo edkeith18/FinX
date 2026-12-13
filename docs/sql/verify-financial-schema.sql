@@ -9,6 +9,9 @@ IF OBJECT_ID(N'Finance.FinancialInstitution', N'U') IS NULL
     OR OBJECT_ID(N'Finance.FinancialTransaction', N'U') IS NULL
     THROW 51101, 'One or more financial tables are missing.', 1;
 
+IF COL_LENGTH(N'Finance.Account', N'AccountIdentifier') IS NOT NULL
+    THROW 51104, 'The logical account still contains a statement identifier column.', 1;
+
 -- Expected constraint violations must roll back only their own statement.
 DECLARE @restoreAbort bit = CASE WHEN (@@OPTIONS & 16384) = 16384 THEN 1 ELSE 0 END;
 SET XACT_ABORT OFF;
@@ -23,25 +26,49 @@ BEGIN TRY
     INSERT Finance.FinancialInstitution (Name) VALUES (@name);
     DECLARE @institution int = SCOPE_IDENTITY();
 
-    INSERT Finance.Account (FinancialInstitutionId, Name, AccountIdentifier)
-    VALUES (@institution, N'Synthetic A', @identifier);
+    INSERT Finance.Account (FinancialInstitutionId, Name)
+    VALUES (@institution, N'Synthetic A');
     DECLARE @account int = SCOPE_IDENTITY();
 
-    INSERT Finance.Account (FinancialInstitutionId, Name, AccountIdentifier)
-    VALUES (@institution, N'Synthetic B', @identifier);
+    INSERT Finance.Account (FinancialInstitutionId, Name)
+    VALUES (@institution, N'Synthetic B');
     DECLARE @secondAccount int = SCOPE_IDENTITY();
 
-    IF (SELECT COUNT(*) FROM Finance.Account
-        WHERE FinancialInstitutionId = @institution AND AccountIdentifier = @identifier) <> 2
-        THROW 51102, 'Shared account identifier did not round-trip.', 1;
-
-    INSERT Finance.Statement (AccountId, EndingDate, PreviousBalance, EndingBalance, FileName, FileHash)
-    VALUES (@account, '20300131', 0, 15, N'synthetic-a.pdf', @hash);
+    INSERT Finance.Statement (AccountId, AccountIdentifier, EndingDate, PreviousBalance, EndingBalance, FileName, FileHash)
+    VALUES (@account, @identifier, '20300131', 0, 15, N'synthetic-a.pdf', @hash);
     DECLARE @statement int = SCOPE_IDENTITY();
 
-    INSERT Finance.Statement (AccountId, EndingDate, PreviousBalance, EndingBalance, FileName, FileHash)
-    VALUES (@secondAccount, '20300131', 0, 1, N'synthetic-b.pdf', HASHBYTES('SHA2_256', @name + N'B'));
+    INSERT Finance.Statement (AccountId, AccountIdentifier, EndingDate, PreviousBalance, EndingBalance, FileName, FileHash)
+    VALUES (@secondAccount, @identifier, '20300131', 0, 1, N'synthetic-b.pdf', HASHBYTES('SHA2_256', @name + N'B'));
     DECLARE @secondStatement int = SCOPE_IDENTITY();
+
+    -- Account A used a different identifier before sharing its current suffix with B.
+    DECLARE @historical nvarchar(100) = N'00XX-OLD';
+    INSERT Finance.Statement (AccountId, AccountIdentifier, EndingDate, PreviousBalance, EndingBalance, FileName, FileHash)
+    VALUES
+        (@account, NULL, '20291031', 0, 0, N'missing.pdf', HASHBYTES('SHA2_256', @name + N'C')),
+        (@account, @historical, '20291130', 0, 0, N'nov.pdf', HASHBYTES('SHA2_256', @name + N'D')),
+        (@account, @historical, '20291231', 0, 0, N'dec.pdf', HASHBYTES('SHA2_256', @name + N'E'));
+
+    IF NOT EXISTS (SELECT 1 FROM Finance.Statement WHERE AccountId = @account AND AccountIdentifier IS NULL)
+        THROW 51105, 'Missing statement identifier did not round-trip as NULL.', 1;
+
+    IF (SELECT COUNT(DISTINCT s.AccountId)
+        FROM Finance.Statement AS s
+        JOIN Finance.Account AS a ON a.Id = s.AccountId
+        WHERE a.FinancialInstitutionId = @institution AND s.AccountIdentifier = @identifier) <> 2
+        THROW 51102, 'Shared statement identifier did not match both accounts.', 1;
+
+    IF NOT EXISTS
+    (
+        SELECT 1
+        FROM Finance.Statement AS s
+        JOIN Finance.Account AS a ON a.Id = s.AccountId
+        WHERE a.FinancialInstitutionId = @institution AND s.AccountIdentifier = @historical
+        GROUP BY a.FinancialInstitutionId
+        HAVING COUNT(*) = 2 AND COUNT(DISTINCT s.AccountId) = 1 AND MIN(s.AccountId) = @account
+    )
+        THROW 51106, 'Repeated historical identifier did not resolve to account A alone.', 1;
 
     INSERT Finance.FinancialTransaction
         (StatementId, StatementTransactionNumber, SaleDate, PostDate, Description, Amount)

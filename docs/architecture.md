@@ -1,6 +1,6 @@
 # FinX Architecture
 
-**Status:** Milestone 1 design — December 12, 2026
+**Status:** Milestone 1 design — December 13, 2026
 
 ## Goals
 
@@ -66,11 +66,11 @@ erDiagram
         int Id PK
         int FinancialInstitutionId FK
         nvarchar Name
-        nvarchar AccountIdentifier
     }
     "Finance.Statement" {
         int Id PK
         int AccountId FK
+        nvarchar AccountIdentifier
         date EndingDate
         decimal PreviousBalance
         decimal EndingBalance
@@ -94,21 +94,32 @@ Each table has an `Id int IDENTITY(1,1)` primary key. All columns are required e
 | Table | Other columns | Rules |
 |---|---|---|
 | `Finance.FinancialInstitution` | `Name nvarchar(100)` | Unique name |
-| `Finance.Account` | `FinancialInstitutionId int`, `Name nvarchar(100)`, `AccountIdentifier nvarchar(100) NULL` | Institution FK. The printed identifier may repeat even within one institution. |
-| `Finance.Statement` | `AccountId int`, `EndingDate date`, `PreviousBalance decimal(19,4)`, `EndingBalance decimal(19,4)`, `FileName nvarchar(255)`, `FileHash binary(32)`, `ImportedAt datetime2(3)` | Account FK. Unique file hash across the database. Import time defaults to `SYSUTCDATETIME()`. |
+| `Finance.Account` | `FinancialInstitutionId int`, `Name nvarchar(100)` | Institution FK. User-defined name. |
+| `Finance.Statement` | `AccountId int`, `AccountIdentifier nvarchar(100) NULL`, `EndingDate date`, `PreviousBalance decimal(19,4)`, `EndingBalance decimal(19,4)`, `FileName nvarchar(255)`, `FileHash binary(32)`, `ImportedAt datetime2(3)` | Account FK. Unique file hash across the database. Import time defaults to `SYSUTCDATETIME()`. |
 | `Finance.FinancialTransaction` | `StatementId int`, `StatementTransactionNumber int`, `SaleDate date NULL`, `PostDate date`, `Description nvarchar(1000)`, `Amount decimal(19,4)` | Statement FK. Ordinal must be at least 1 and unique within its statement. Purchases are positive, payments and credits negative. |
 
-`Finance.Account.Id` is the internal database key used by `Finance.Statement.AccountId`. Preserve the printed `AccountIdentifier` as text including leading zeros, masks and separators. Store the SHA-256 digest of the original PDF bytes as 32 bytes. The unique constraint prevents concurrent duplicate imports of the same file. Different bytes can still represent the same financial activity.
+`Finance.Account.Id` is the internal database key used by `Finance.Statement.AccountId`. An account represents a logical financial account that can survive identifier changes such as a card replacement. Each statement preserves the primary identifier from its source document in `Finance.Statement.AccountIdentifier`. Store truncated or masked values as printed, including leading zeros and separators. Store NULL for missing or ambiguous evidence. The identifier is neither a primary key nor unique, even within an institution. Store the SHA-256 digest of the original PDF bytes as 32 bytes. The unique constraint prevents concurrent duplicate imports of the same file. Different bytes can still represent the same financial activity.
 
 Future batch persistence must validate the account and input lengths and assign `StatementTransactionNumber` from the original extracted sequence starting at 1 for each statement. Read in ordinal order. Identical-looking rows remain distinct. The database enforces positivity and uniqueness. The importer must ensure there are no gaps. Save the statement and all its transactions in one transaction and roll back the whole import on any failure.
 
-Indexes on `Finance.Account.FinancialInstitutionId` and `Finance.Statement.AccountId` support parent joins. The unique index on `(StatementId, StatementTransactionNumber)` also supports the transaction join.
+Indexes on `Finance.Account.FinancialInstitutionId` and `Finance.Statement.AccountId` support parent joins. The nonunique statement index on `(AccountIdentifier, AccountId)` supports historical lookups. Join to `Finance.Account` to restrict matches by `FinancialInstitutionId`. The unique index on `(StatementId, StatementTransactionNumber)` also supports the transaction join.
 
 ## Institution and account names
 
 Every shredder supplies a canonical `Statement.FinancialInstitution` and a meaningful default `Statement.SuggestedAccountName`. A positively identified format can establish the institution without a separate PDF lookup. For Costco Visa, the institution is `Citibank` and the suggestion is `Costco Visa`.
 
-Future persistence will automatically create the institution on first encounter. When creating an account, the user can accept or customize the suggestion. A suggestion must never overwrite a user-defined name. Automatically associate subsequent statements only when the server can authorize an unambiguous match within the institution. Otherwise require user resolution. A truncated identifier is never a globally unique key.
+Future persistence will automatically create the institution on first encounter. When creating an account, the user can accept or customize the suggestion. A suggestion must never overwrite a user-defined name.
+
+## Future account resolution
+
+For a present identifier, look up all historical statements with that identifier within the recognized institution. Count distinct account IDs so repeated statements for one account produce one match. The server must validate and authorize the association before saving.
+
+| Distinct matching accounts within the institution | Action |
+|---|---|
+| Zero | Offer to create an account or associate the statement with an existing account. |
+| One | Automatically associate the statement with that account. |
+| Multiple | Require explicit user selection. |
+| Missing or ambiguous identifier | Skip lookup and require explicit account selection or creation. |
 
 ## Primary account identification
 
@@ -132,4 +143,4 @@ Use HTTPS, authentication and server-enforced record access; least-privilege dat
 
 ## Deferred choices
 
-Authentication approach; browser validation of PdfPig; source PDF retention outside SQL; Azure provisioning and exact tiers; account matching workflow and currency modeling; reconciliation rules; categories and reporting.
+Authentication approach; browser validation of PdfPig; source PDF retention outside SQL; Azure provisioning and exact tiers; currency modeling; reconciliation rules; categories and reporting.

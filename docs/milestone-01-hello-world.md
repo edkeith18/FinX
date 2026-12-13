@@ -1,6 +1,6 @@
 # Milestone 1 — FinX Hello World
 
-**Status:** In progress. The deployed Hello World HTTP API has verified read and write access to Azure SQL. The financial database schema is deployed and verified in Azure SQL. Local Costco Visa extraction and reconciliation are verified. Browser import, transaction persistence and the transaction grid remain planned.
+**Status:** In progress. The deployed Hello World HTTP API has verified read and write access to Azure SQL. The original financial schema was verified in Azure SQL. The revised schema with statement-level identifiers awaits deployment and verification. Local Costco Visa extraction and reconciliation are verified. Browser import, transaction persistence and the transaction grid remain planned.
 
 ## Goal
 
@@ -18,9 +18,9 @@ Implement **one institution and one known PDF layout** first. A second layout ca
 
 ## Financial database schema
 
-Each single-user deployment has a separate Azure SQL database. The [schema diagram and column definitions](architecture.md#financial-database-schema) describe the four tables in the `Finance` schema. Each `FinancialTransaction` belongs to a `Statement`, which references an `Account` under a `FinancialInstitution`. Only the internal account ID identifies the account uniquely. The optional printed identifier may be masked or shared.
+Each single-user deployment has a separate Azure SQL database. The [schema diagram and column definitions](architecture.md#financial-database-schema) describe the four tables in the `Finance` schema. Each `FinancialTransaction` belongs to a `Statement`, which references an `Account` under a `FinancialInstitution`. Only the internal account ID identifies the account uniquely. Each statement records its own optional primary identifier so a logical account can retain its history across card replacements. Identifiers may be masked, truncated or shared. Missing or ambiguous evidence yields NULL.
 
-Future imports will follow the [institution creation, account naming and matching rules](architecture.md#institution-and-account-names). They must save the statement and all rows atomically. Hash the original PDF bytes with SHA-256 for the unique `FileHash`. Do not store the PDF in SQL. Assign `StatementTransactionNumber` from the extracted order starting at 1 for each statement, including repeated identical rows.
+Future imports will follow the [account naming rules](architecture.md#institution-and-account-names) and [historical matching rules](architecture.md#future-account-resolution). They must save the statement and all rows atomically. Hash the original PDF bytes with SHA-256 for the unique `FileHash`. Do not store the PDF in SQL. Assign `StatementTransactionNumber` from the extracted order starting at 1 for each statement, including repeated identical rows.
 
 [financial-schema.sql](sql/financial-schema.sql) · [verify-financial-schema.sql](sql/verify-financial-schema.sql)
 
@@ -39,7 +39,7 @@ The local reference check confirmed 11 rows, including a payment with no sale da
 - [x] **Console SQL connectivity experiment:** The retired Console experiment verified Azure SQL inserts and reads by ID using Microsoft Entra authentication. Two inserted records were independently confirmed in Azure SQL Query Editor and retrieved by ID after restarting the console, verifying persistence.
 - [x] **Azure Function-to-SQL read experiment:** The deployed, authenticated GET endpoint retrieves Hello World records by ID.
 - [x] **Azure Function-to-SQL write experiment:** The authenticated POST inserted a Hello World record in Azure SQL and returned HTTP 201 with the SQL-generated ID and UTC creation time. GET retrieved the new record by ID, confirming persistence.
-- [x] All four tables in the `Finance` schema are deployed and verified in Azure SQL.
+- [ ] Deploy the revised four-table schema and verify changed, shared and NULL statement identifiers in Azure SQL. Confirm repeated historical matches return one distinct account.
 - [ ] Confirm that rerunning the deployment leaves the existing schema and data intact.
 - [ ] The browser accepts a PDF selection.
 - [x] A recognized Costco Visa PDF selects the correct institution-specific shredder.
@@ -74,7 +74,7 @@ Both functions were deployed successfully through the VS Code Azure Functions ex
 2. `CreateHelloWorld` (`POST /api/hello-world`) inserted a message into `dbo.HelloWorld` and returned HTTP 201 Created with the new ID, message and UTC creation time.
 3. `ReadHelloWorld` retrieved the inserted record using the returned ID, confirming persistence.
 
-### Financial database schema — Verified December 12, 2026
+### Original financial database schema — Verified December 12, 2026
 
 Deployed and verified `FinancialInstitution`, `Account`, `Statement` and `FinancialTransaction` in the `Finance` schema in Azure SQL. The batch API for saving statements and transactions remains planned.
 

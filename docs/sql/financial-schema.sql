@@ -30,8 +30,6 @@ BEGIN TRY
             Id int IDENTITY(1,1) NOT NULL,
             FinancialInstitutionId int NOT NULL,
             Name nvarchar(100) NOT NULL,
-            -- Printed text can be masked, incomplete or shared by multiple accounts.
-            AccountIdentifier nvarchar(100) NULL,
             CONSTRAINT PK_Account PRIMARY KEY (Id),
             CONSTRAINT FK_Account_FinancialInstitution FOREIGN KEY (FinancialInstitutionId)
                 REFERENCES Finance.FinancialInstitution (Id)
@@ -46,6 +44,8 @@ BEGIN TRY
         (
             Id int IDENTITY(1,1) NOT NULL,
             AccountId int NOT NULL,
+            -- Printed text can be masked, incomplete or shared by multiple accounts.
+            AccountIdentifier nvarchar(100) NULL,
             EndingDate date NOT NULL,
             PreviousBalance decimal(19,4) NOT NULL,
             EndingBalance decimal(19,4) NOT NULL,
@@ -60,6 +60,8 @@ BEGIN TRY
         );
 
         CREATE INDEX IX_Statement_AccountId ON Finance.Statement (AccountId);
+        -- Find historical identifiers, then scope the matching accounts by institution.
+        CREATE INDEX IX_Statement_AccountIdentifier_AccountId ON Finance.Statement (AccountIdentifier, AccountId);
     END;
 
     IF OBJECT_ID(N'Finance.FinancialTransaction', N'U') IS NULL

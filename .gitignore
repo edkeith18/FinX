@@ -23,3 +23,4 @@
 # Local secrets
 appsettings.Development.json
 local.settings.json
+src/FinX.Console/*.pdf

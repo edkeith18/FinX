@@ -1,10 +1,14 @@
 # FinX Architecture
 
-**Status:** Provisional — November 27, 2026
+**Status:** Milestone 1 design — December 12, 2026
 
 ## Goals
 
 Build a personal financial management and analysis app that imports financial institution PDF statements, centrally stores data, and eventually provides Excel-like editing and custom financial analysis. Support Mac, Windows and iPhone browsers without a home server or expensive always-on app host. Store project specifications alongside source code in GitHub.
+
+## Deployment boundary
+
+FinX is a single-user application. Independent deployments share the codebase and each has its own Azure SQL database. Financial tables use the dedicated `Finance` schema. The connectivity experiment remains in `dbo.HelloWorld`. There are no tenant, portfolio, user or membership tables. The API must still authenticate requests and authorize access within the deployment. SQL stores statement metadata and transactions only. Original PDFs stay out of SQL.
 
 ## Stack
 
@@ -45,16 +49,60 @@ The browser **does not connect directly to Azure SQL** and must never contain SQ
 6. Server validates the authorized account association, detects identical-source duplicates via SHA-256 file hash, and atomically saves statement and transactions in Azure SQL.
 7. GET stored transactions with institution attribution and render a grid.
 
-## Initial entities (provisional)
+## Financial database schema
 
-| Table | Fields |
-|---|---|
-| FinancialInstitution | Id, Name |
-| Account | Id, FinancialInstitutionId |
-| Statement | Id, AccountId, FileName, ImportedAt, FileHash |
-| Transaction | Id, StatementId, TransactionDate, Description, Amount (`decimal(19,4)`) |
+The [initial deployment](sql/financial-schema.sql) creates the `Finance` schema if absent and defines this provenance chain. Every child has one required parent. No foreign key cascades deletes.
 
-Transaction → Statement → Account → FinancialInstitution preserves provenance. One institution may have multiple accounts. Each stored statement must reference one authorized account by its unique internal ID. File hashing detects identical PDFs, not logically equivalent statements with different bytes.
+```mermaid
+erDiagram
+    "Finance.FinancialInstitution" ||--o{ "Finance.Account" : has
+    "Finance.Account" ||--o{ "Finance.Statement" : receives
+    "Finance.Statement" ||--o{ "Finance.FinancialTransaction" : contains
+    "Finance.FinancialInstitution" {
+        int Id PK
+        nvarchar Name UK
+    }
+    "Finance.Account" {
+        int Id PK
+        int FinancialInstitutionId FK
+        nvarchar Name
+        nvarchar AccountIdentifier
+    }
+    "Finance.Statement" {
+        int Id PK
+        int AccountId FK
+        date EndingDate
+        decimal PreviousBalance
+        decimal EndingBalance
+        nvarchar FileName
+        binary FileHash UK
+        datetime2 ImportedAt
+    }
+    "Finance.FinancialTransaction" {
+        int Id PK
+        int StatementId FK
+        int StatementTransactionNumber
+        date SaleDate
+        date PostDate
+        nvarchar Description
+        decimal Amount
+    }
+```
+
+Each table has an `Id int IDENTITY(1,1)` primary key. All columns are required except the two marked `NULL`.
+
+| Table | Other columns | Rules |
+|---|---|---|
+| `Finance.FinancialInstitution` | `Name nvarchar(100)` | Unique name |
+| `Finance.Account` | `FinancialInstitutionId int`, `Name nvarchar(100)`, `AccountIdentifier nvarchar(100) NULL` | Institution FK. The printed identifier may repeat even within one institution. |
+| `Finance.Statement` | `AccountId int`, `EndingDate date`, `PreviousBalance decimal(19,4)`, `EndingBalance decimal(19,4)`, `FileName nvarchar(255)`, `FileHash binary(32)`, `ImportedAt datetime2(3)` | Account FK. Unique file hash across the database. Import time defaults to `SYSUTCDATETIME()`. |
+| `Finance.FinancialTransaction` | `StatementId int`, `StatementTransactionNumber int`, `SaleDate date NULL`, `PostDate date`, `Description nvarchar(1000)`, `Amount decimal(19,4)` | Statement FK. Ordinal must be at least 1 and unique within its statement. Purchases are positive, payments and credits negative. |
+
+`Finance.Account.Id` is the internal database key used by `Finance.Statement.AccountId`. Preserve the printed `AccountIdentifier` as text including leading zeros, masks and separators. Store the SHA-256 digest of the original PDF bytes as 32 bytes. The unique constraint prevents concurrent duplicate imports of the same file. Different bytes can still represent the same financial activity.
+
+Future batch persistence must validate the account and input lengths and assign `StatementTransactionNumber` from the original extracted sequence starting at 1 for each statement. Read in ordinal order. Identical-looking rows remain distinct. The database enforces positivity and uniqueness. The importer must ensure there are no gaps. Save the statement and all its transactions in one transaction and roll back the whole import on any failure.
+
+Indexes on `Finance.Account.FinancialInstitutionId` and `Finance.Statement.AccountId` support parent joins. The unique index on `(StatementId, StatementTransactionNumber)` also supports the transaction join.
 
 ## Primary account identification
 
@@ -78,4 +126,4 @@ Use HTTPS, authentication and server-enforced record access; least-privilege dat
 
 ## Deferred choices
 
-Authentication approach; browser validation of PdfPig; source PDF retention; Azure provisioning and exact tiers; account matching workflow and currency modeling; reconciliation rules; categories and reporting.
+Authentication approach; browser validation of PdfPig; source PDF retention outside SQL; Azure provisioning and exact tiers; account matching workflow and currency modeling; reconciliation rules; categories and reporting.

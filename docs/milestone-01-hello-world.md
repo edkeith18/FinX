@@ -1,6 +1,6 @@
 # Milestone 1 — FinX Hello World
 
-**Status:** In progress. Both the console and the deployed Hello World HTTP API have verified read and write access to Azure SQL. Local Costco Visa extraction and reconciliation are verified. Browser import, transaction persistence and the transaction grid remain planned.
+**Status:** In progress. The deployed Hello World HTTP API has verified read and write access to Azure SQL. The financial database schema is deployed and verified in Azure SQL. Local Costco Visa extraction and reconciliation are verified. Browser import, transaction persistence and the transaction grid remain planned.
 
 ## Goal
 
@@ -16,14 +16,13 @@ Upload a financial institution PDF, automatically recognize its source, shred it
 
 Implement **one institution and one known PDF layout** first. A second layout can later validate extensibility.
 
-## Proposed schema
+## Financial database schema
 
-- **FinancialInstitution:** Id, Name
-- **Account:** Id, FinancialInstitutionId
-- **Statement:** Id, AccountId, FileName, ImportedAt, FileHash
-- **Transaction:** Id, StatementId, TransactionDate, Description, Amount (`decimal(19,4)`)
+Each single-user deployment has a separate Azure SQL database. The [schema diagram and column definitions](architecture.md#financial-database-schema) describe the four tables in the `Finance` schema. Each `FinancialTransaction` belongs to a `Statement`, which references an `Account` under a `FinancialInstitution`. Only the internal account ID identifies the account uniquely. The optional printed identifier may be masked or shared.
 
-Transactions link to their institution through their source statement and account. Account matching and persistence are future work. A printed suffix cannot uniquely identify an account.
+Future imports must save the statement and all rows atomically. Hash the original PDF bytes with SHA-256 for the unique `FileHash`. Do not store the PDF in SQL. Assign `StatementTransactionNumber` from the extracted order starting at 1 for each statement, including repeated identical rows.
+
+[financial-schema.sql](sql/financial-schema.sql) · [verify-financial-schema.sql](sql/verify-financial-schema.sql)
 
 ## Local statement extraction
 
@@ -40,6 +39,8 @@ The local reference check confirmed 11 rows, including a payment with no sale da
 - [x] **Console SQL connectivity experiment:** The retired Console experiment verified Azure SQL inserts and reads by ID using Microsoft Entra authentication. Two inserted records were independently confirmed in Azure SQL Query Editor and retrieved by ID after restarting the console, verifying persistence.
 - [x] **Azure Function-to-SQL read experiment:** The deployed, authenticated GET endpoint retrieves Hello World records by ID.
 - [x] **Azure Function-to-SQL write experiment:** The authenticated POST inserted a Hello World record in Azure SQL and returned HTTP 201 with the SQL-generated ID and UTC creation time. GET retrieved the new record by ID, confirming persistence.
+- [x] All four tables in the `Finance` schema are deployed and verified in Azure SQL.
+- [ ] Confirm that rerunning the deployment leaves the existing schema and data intact.
 - [ ] The browser accepts a PDF selection.
 - [x] A recognized Costco Visa PDF selects the correct institution-specific shredder.
 - [x] The Costco Visa shredder returns the primary statement identifier independently of supplemental cards. Synthetic tests verify masked, missing and conflicting identifiers.
@@ -71,6 +72,10 @@ Both functions were deployed successfully through the VS Code Azure Functions ex
 1. `ReadHelloWorld` (`GET /api/hello-world?id=<int>`) retrieved an existing record.
 2. `CreateHelloWorld` (`POST /api/hello-world`) inserted a message into `dbo.HelloWorld` and returned HTTP 201 Created with the new ID, message and UTC creation time.
 3. `ReadHelloWorld` retrieved the inserted record using the returned ID, confirming persistence.
+
+### Financial database schema — Verified December 12, 2026
+
+Deployed and verified `FinancialInstitution`, `Account`, `Statement` and `FinancialTransaction` in the `Finance` schema in Azure SQL. The batch API for saving statements and transactions remains planned.
 
 ## Not included
 

@@ -9,7 +9,7 @@
     <File Path="docs/images/Moose.png" />
   </Folder>
   <Folder Name="/docs/sql/">
-    <File Path="docs/sql/hello-world.sql" />
+    <File Path="docs/sql/financial-schema.sql" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".gitignore" />

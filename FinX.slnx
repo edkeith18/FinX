@@ -22,4 +22,7 @@
     <Project Path="src/FinX.Functions/FinX.Functions.csproj" />
     <Project Path="src/FinX.Web/FinX.Web.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FinX.Engine.Tests/FinX.Engine.Tests.csproj" />
+  </Folder>
 </Solution>

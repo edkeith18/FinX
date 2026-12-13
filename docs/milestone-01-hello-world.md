@@ -1,6 +1,6 @@
 # Milestone 1 — FinX Hello World
 
-**Status:** In progress. Both the console and the deployed Hello World HTTP API have verified read and write access to Azure SQL. PDF import, transaction persistence and the transaction grid remain planned.
+**Status:** In progress. Both the console and the deployed Hello World HTTP API have verified read and write access to Azure SQL. Local Costco Visa extraction and reconciliation are verified. Browser import, transaction persistence and the transaction grid remain planned.
 
 ## Goal
 
@@ -19,44 +19,44 @@ Implement **one institution and one known PDF layout** first. A second layout ca
 ## Proposed schema
 
 - **FinancialInstitution:** Id, Name
-- **Statement:** Id, FinancialInstitutionId, FileName, ImportedAt, FileHash
+- **Account:** Id, FinancialInstitutionId
+- **Statement:** Id, AccountId, FileName, ImportedAt, FileHash
 - **Transaction:** Id, StatementId, TransactionDate, Description, Amount (`decimal(19,4)`)
 
-Transactions link to their institution through their source statement.
+Transactions link to their institution through their source statement and account. Account matching and persistence are future work. A printed suffix cannot uniquely identify an account.
 
-## Shredder contract (starting concept)
+## Local statement extraction
 
-```csharp
-public interface IStatementShredder
-{
-    bool CanHandle(string pdfText);
-    IReadOnlyList<ImportedTransaction> Shred(string pdfText);
-}
-```
+`StatementReader.Read(Stream)` opens the PDF with PdfPig and requires exactly one matching `IStatementShredder`. Each shredder implements `CanHandle(PdfDocument)` and `Shred(PdfDocument)`. The returned statement includes institution, primary account identification, ending date, previous and ending balances, and ordered transactions with nullable sale date, post date, description and signed decimal amount.
 
-The contract may evolve for layout data, statement metadata and extraction validation. An unknown or ambiguous format must fail clearly, not be guessed.
+Every shredder must attempt primary account extraction. `Statement.PrimaryAccount` carries the printed identifier when present and a null identifier for missing or ambiguous results. Costco Visa compares the statement account labels in page headers and the payment slip. Repeated identical values agree. Cardholder numbers never serve as a fallback.
+
+The first supported Costco Visa layout has a billing period and balances on page 1 and a complete Account Summary on page 3. Purchases and payments must reconcile separately and together. Nonzero credits, advances, fees or interest are unsupported. Two-digit billing years use 2000–2099. Posting dates fall within the billing period. Sale dates can precede the period by up to one month.
+
+The local reference check confirmed 11 rows, including a payment with no sale date and two identical-looking purchases with supplemental lines. The Console displays statement metadata, all transactions in statement order and signed totals. Treat this output as sensitive. Synthetic tests construct PDFs in memory and cover year rollover, repeated rows, invalid data and unsupported layouts. Duplicate-file prevention remains part of the future persistence workflow.
 
 ## Acceptance criteria
 
-- [x] **Console SQL connectivity experiment:** `FinX.Console` connects to Azure SQL using Microsoft Entra authentication, inserts messages into `HelloWorld`, and reads them back by ID. Two inserted records were independently confirmed in Azure SQL Query Editor and retrieved by ID after restarting the console, verifying persistence.
+- [x] **Console SQL connectivity experiment:** The retired Console experiment verified Azure SQL inserts and reads by ID using Microsoft Entra authentication. Two inserted records were independently confirmed in Azure SQL Query Editor and retrieved by ID after restarting the console, verifying persistence.
 - [x] **Azure Function-to-SQL read experiment:** The deployed, authenticated GET endpoint retrieves Hello World records by ID.
 - [x] **Azure Function-to-SQL write experiment:** The authenticated POST inserted a Hello World record in Azure SQL and returned HTTP 201 with the SQL-generated ID and UTC creation time. GET retrieved the new record by ID, confirming persistence.
 - [ ] The browser accepts a PDF selection.
-- [ ] A recognized PDF selects the correct institution-specific shredder.
-- [ ] The first supported test statement yields the expected complete set of dates, descriptions and amounts.
+- [x] A recognized Costco Visa PDF selects the correct institution-specific shredder.
+- [x] The Costco Visa shredder returns the primary statement identifier independently of supplemental cards. Synthetic tests verify masked, missing and conflicting identifiers.
+- [x] The first supported test statement yields the expected complete set of dates, descriptions and amounts.
 - [ ] A single authenticated batch API call writes the statement and transactions atomically.
 - [ ] A GET API returns stored records with their originating institution.
 - [ ] The transaction grid displays date, institution, description and amount.
 - [ ] Reimporting the identical PDF does not create duplicate records.
 - [ ] Unsupported, ambiguous or malformed statements produce useful errors and no partial imports.
-- [ ] Extraction validates counts/totals where present and reports imported record count.
+- [x] Local extraction validates purchase and payment totals, reconciles the ending balance and reports the extracted record count.
 - [ ] Synthetic fixtures/tests cover success, duplicate and unsupported-format cases.
 
 ## Completed infrastructure experiments
 
 ### Direct console-to-SQL connectivity — Verified November 29, 2026
 
-`FinX.Console` connected directly to Azure SQL using Microsoft Entra authentication, inserted two `HelloWorld` records, and retrieved them after restarting the console, verifying persistence and direct SQL reads/writes. This is a temporary experiment, not the intended client architecture.
+`FinX.Console` connected directly to Azure SQL using Microsoft Entra authentication, inserted two `HelloWorld` records, and retrieved them after restarting the console, verifying persistence and direct SQL reads/writes. The experiment is complete. The Console now runs local statement shredders only.
 
 ### Azure Function-to-SQL read connectivity — Verified December 2, 2026
 
@@ -78,4 +78,4 @@ Transaction categorization or editing, Excel-like bulk edits, splitting, financi
 
 ## Implementation guidance
 
-Implement parsing and financial logic in `FinX.Engine`. Exercise it locally through `FinX.Console`, then call the same library from `FinX.Web` in the browser. Keep Azure Functions limited to authenticated CRUD/batch persistence plus integrity checks. Do not allow arbitrary browser-issued SQL. Protect credentials and use synthetic or properly redacted sample PDFs in the repository. Decide the first supported institution before implementing its shredder.
+Implement parsing and financial logic in `FinX.Engine`. Exercise it locally through `FinX.Console`, then call the same library from `FinX.Web` in the browser. Keep Azure Functions limited to authenticated CRUD/batch persistence plus integrity checks. Do not allow arbitrary browser-issued SQL. Protect credentials and use synthetic or properly redacted sample PDFs in the repository.

@@ -17,7 +17,7 @@ See [Architecture](docs/architecture.md) and [Milestone 1 — FinX Hello World](
 
 ## Status
 
-Azure SQL reads and writes are verified through the deployed, function-key-protected Hello World GET and POST endpoints. Milestone 1 remains in progress. PDF import, transaction persistence and the transaction grid are planned.
+Azure SQL reads and writes are verified through the deployed, function-key-protected Hello World GET and POST endpoints. The Console verifies Costco Visa balance reconciliation and displays the primary account identifier, all extracted transactions and signed totals. Browser import, transaction persistence and the transaction grid are planned.
 
 | Project | Responsibility |
 |---|---|
@@ -30,7 +30,9 @@ Run from the repository root with the .NET 10 SDK.
 
 ```sh
 dotnet build FinX.slnx
-dotnet run --project src/FinX.Console
+dotnet run --project src/FinX.Console  # Show usage
+dotnet run --project src/FinX.Console -- shred "/path/to/statement.pdf"
+dotnet test FinX.slnx
 dotnet run --project src/FinX.Web --launch-profile http
 ```
 

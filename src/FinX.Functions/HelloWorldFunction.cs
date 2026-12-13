@@ -15,7 +15,7 @@ public sealed class HelloWorldFunction(
     ILogger<HelloWorldFunction> logger)
 {
     [Function("ReadHelloWorld")]
-    public async Task<HttpResponseData> ReadHelloWorld(
+    public async Task<HttpResponseData> Run(
         [HttpTrigger(AuthorizationLevel.Function, "get", Route = "hello-world")]
         HttpRequestData request,
         CancellationToken cancellationToken)

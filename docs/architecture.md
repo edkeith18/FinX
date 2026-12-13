@@ -21,7 +21,7 @@ flowchart TD
 
 ## Project structure
 
-`FinX.Console` and `FinX.Web` both reference `FinX.Engine`. Engine is a C# library for statement detection, shredding, normalization, and financial rules. Keep it compatible with WebAssembly and independent of both entry points. Console exercises Engine with local files during development. For the explicitly scoped database connectivity experiment, Console connects directly to Azure SQL. This is a temporary development exception; the future Blazor browser workflow calls Azure Functions for persistence and never connects directly to SQL.
+`FinX.Console` and `FinX.Web` both reference `FinX.Engine`. Engine is a C# library for statement detection, shredding, normalization, and financial rules. Keep it compatible with WebAssembly and independent of both entry points. Console runs and validates statement shredders against local PDFs without a database connection. The browser uses Azure Functions for persistence.
 
 ## Responsibilities
 
@@ -30,7 +30,7 @@ flowchart TD
 | Blazor WebAssembly (runs in browser) | Responsive presentation, transaction grid, financial calculations and categorization rules (later), PDF selection and institution-specific shredders where feasible |
 | Azure Static Web Apps | Deliver compiled WebAssembly application |
 | Azure Functions | Authenticate and authorize, purpose-built GET/POST/PUT/DELETE and batch persistence, validation, transactional integrity, concurrency checks |
-| Azure SQL | Canonical institutions, statements, transactions and constraints |
+| Azure SQL | Canonical institutions, accounts, statements, transactions and constraints |
 | GitHub | Code, Markdown specs, Codex instructions, synthetic tests |
 
 The browser **does not connect directly to Azure SQL** and must never contain SQL credentials. Financial logic should ordinarily run locally in WebAssembly. Server-side checks still enforce security and data integrity. Avoid generic arbitrary-SQL endpoints.
@@ -38,11 +38,11 @@ The browser **does not connect directly to Azure SQL** and must never contain SQ
 ## Import data flow
 
 1. Select PDF in browser.
-2. Extract text/layout, identify institution and statement variant.
-3. Dispatch to a matching institution-specific **shredder**.
+2. Use PdfPig in Engine to read positioned text from a PDF stream. Select exactly one institution-specific shredder by content. The first supported format is Costco Visa.
+3. The selected shredder extracts statement metadata, including primary account identification, and transactions.
 4. Convert to normalized transaction candidates; validate extraction and reconcile statement count/totals where feasible.
 5. Send an authenticated **batch import** to Azure Functions.
-6. Server validates, detects identical-source duplicates via SHA-256 file hash, and atomically saves statement and transactions in Azure SQL.
+6. Server validates the authorized account association, detects identical-source duplicates via SHA-256 file hash, and atomically saves statement and transactions in Azure SQL.
 7. GET stored transactions with institution attribution and render a grid.
 
 ## Initial entities (provisional)
@@ -50,10 +50,21 @@ The browser **does not connect directly to Azure SQL** and must never contain SQ
 | Table | Fields |
 |---|---|
 | FinancialInstitution | Id, Name |
-| Statement | Id, FinancialInstitutionId, FileName, ImportedAt, FileHash |
+| Account | Id, FinancialInstitutionId |
+| Statement | Id, AccountId, FileName, ImportedAt, FileHash |
 | Transaction | Id, StatementId, TransactionDate, Description, Amount (`decimal(19,4)`) |
 
-Institution provenance: Transaction → Statement → FinancialInstitution. File hashing detects identical PDFs, not logically equivalent statements with different bytes. Account identification and currency handling may need to be added as statement formats demand.
+Transaction → Statement → Account → FinancialInstitution preserves provenance. One institution may have multiple accounts. Each stored statement must reference one authorized account by its unique internal ID. File hashing detects identical PDFs, not logically equivalent statements with different bytes.
+
+## Primary account identification
+
+Every shredder must attempt to extract the printed primary account identifier. Only the institution-specific shredder interprets labels, masking and layout. It must exclude supplemental identifiers such as authorized-user cards. Shared code consumes `Statement.PrimaryAccount` uniformly.
+
+- `Present` carries the printed identifier as text, preserving leading zeros, masks and separators without reconstructing hidden digits.
+- `Missing` carries no identifier when no usable primary value was found.
+- `Ambiguous` carries no identifier when the evidence conflicts or cannot be resolved safely.
+
+Even a present identifier can match multiple accounts within one institution. Never use a suffix as a unique key or choose a default account. Future persistence must require an unambiguous, server-authorized account association. Keep printed identifiers out of logs.
 
 ## API examples
 
@@ -67,4 +78,4 @@ Use HTTPS, authentication and server-enforced record access; least-privilege dat
 
 ## Deferred choices
 
-Authentication approach; PDF library; first institution; detailed shredder contract; source PDF retention; Azure provisioning and exact tiers; account/currency modeling; reconciliation rules; categories and reporting.
+Authentication approach; browser validation of PdfPig; source PDF retention; Azure provisioning and exact tiers; account matching workflow and currency modeling; reconciliation rules; categories and reporting.

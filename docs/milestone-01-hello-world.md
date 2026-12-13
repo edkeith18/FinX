@@ -1,6 +1,6 @@
 # Milestone 1 — FinX Hello World
 
-**Status:** In progress. The deployed Hello World HTTP API has verified read and write access to Azure SQL. The original financial schema was verified in Azure SQL. The revised schema with statement-level identifiers awaits deployment and verification. Local Costco Visa extraction and reconciliation are verified. Browser import, transaction persistence and the transaction grid remain planned.
+**Status:** In progress. The deployed Hello World HTTP API has verified read and write access to Azure SQL. The original financial schema was verified in Azure SQL. The revised schema with statement-level identifiers and account-scoped content hashes awaits deployment and verification. Local Costco Visa extraction and reconciliation are verified. Browser import, transaction persistence and the transaction grid remain planned.
 
 ## Goal
 
@@ -20,7 +20,7 @@ Implement **one institution and one known PDF layout** first. A second layout ca
 
 Each single-user deployment has a separate Azure SQL database. The [schema diagram and column definitions](architecture.md#financial-database-schema) describe the four tables in the `Finance` schema. Each `FinancialTransaction` belongs to a `Statement`, which references an `Account` under a `FinancialInstitution`. Only the internal account ID identifies the account uniquely. Each statement records its own optional primary identifier so a logical account can retain its history across card replacements. Identifiers may be masked, truncated or shared. Missing or ambiguous evidence yields NULL.
 
-Future imports will follow the [account naming rules](architecture.md#institution-and-account-names) and [historical matching rules](architecture.md#future-account-resolution). They must save the statement and all rows atomically. Hash the original PDF bytes with SHA-256 for the unique `FileHash`. Do not store the PDF in SQL. Assign `StatementTransactionNumber` from the extracted order starting at 1 for each statement, including repeated identical rows.
+Future imports will follow the [account naming rules](architecture.md#institution-and-account-names) and [historical matching rules](architecture.md#future-account-resolution). They must save the statement and all rows atomically. The API must independently compute [StatementHash](architecture.md#statement-hash-contract) from shredded content and apply the [duplicate checks](architecture.md#future-duplicate-detection) within the authorized account. Do not store the PDF in SQL. Assign `StatementTransactionNumber` from the extracted order starting at 1 for each statement, including repeated identical rows.
 
 [financial-schema.sql](sql/financial-schema.sql) · [verify-financial-schema.sql](sql/verify-financial-schema.sql)
 
@@ -32,7 +32,7 @@ Every shredder must attempt primary account extraction. `Statement.PrimaryAccoun
 
 The first supported Costco Visa layout has a billing period and balances on page 1 and a complete Account Summary on page 3. Purchases and payments must reconcile separately and together. Nonzero credits, advances, fees or interest are unsupported. Two-digit billing years use 2000–2099. Posting dates fall within the billing period. Sale dates can precede the period by up to one month.
 
-The local reference check confirmed 11 rows, including a payment with no sale date and two identical-looking purchases with supplemental lines. The Console displays statement metadata, all transactions in statement order and signed totals. Treat this output as sensitive. Synthetic tests construct PDFs in memory and cover year rollover, repeated rows, invalid data and unsupported layouts. Duplicate-file prevention remains part of the future persistence workflow.
+The local reference check confirmed 11 rows, including a payment with no sale date and two identical-looking purchases with supplemental lines. The Console displays statement metadata including the 64-character hexadecimal StatementHash, all transactions in statement order and signed totals. Treat this output as sensitive. Synthetic tests construct PDFs in memory and cover year rollover, repeated rows, invalid data and unsupported layouts. Duplicate import prevention remains part of the future persistence workflow.
 
 ## Acceptance criteria
 
@@ -49,7 +49,9 @@ The local reference check confirmed 11 rows, including a payment with no sale da
 - [ ] A single authenticated batch API call writes the statement and transactions atomically.
 - [ ] A GET API returns stored records with their originating institution.
 - [ ] The transaction grid displays date, institution, description and amount.
-- [ ] Reimporting the identical PDF does not create duplicate records.
+- [x] Engine computes SHA-256 over normalized statement contents. Synthetic tests verify the fixed digest, culture independence, decimal precision, nullable fields, order and multiplicity.
+- [ ] Verify in SQL that duplicate hashes fail within an account, different hashes succeed within it and identical hashes succeed across accounts.
+- [ ] Reject matching content within the same account even when PDF metadata differs. Require review for a matching ending date with different content.
 - [ ] Unsupported, ambiguous or malformed statements produce useful errors and no partial imports.
 - [x] Local extraction validates purchase and payment totals, reconciles the ending balance and reports the extracted record count.
 - [ ] Synthetic fixtures/tests cover success, duplicate and unsupported-format cases.

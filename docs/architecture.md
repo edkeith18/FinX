@@ -46,7 +46,7 @@ The browser **does not connect directly to Azure SQL** and must never contain SQ
 3. The selected shredder extracts statement metadata, including primary account identification, and transactions.
 4. Convert to normalized transaction candidates; validate extraction and reconcile statement count/totals where feasible.
 5. Send an authenticated **batch import** to Azure Functions.
-6. Server validates the authorized account association, detects identical-source duplicates via SHA-256 file hash, and atomically saves statement and transactions in Azure SQL.
+6. Server validates the authorized account association, computes the statement content hash and checks for duplicates within that account, and atomically saves statement and transactions in Azure SQL.
 7. GET stored transactions with institution attribution and render a grid.
 
 ## Financial database schema
@@ -69,13 +69,13 @@ erDiagram
     }
     "Finance.Statement" {
         int Id PK
-        int AccountId FK
+        int AccountId FK, UK
         nvarchar AccountIdentifier
         date EndingDate
         decimal PreviousBalance
         decimal EndingBalance
         nvarchar FileName
-        binary FileHash UK
+        binary StatementHash UK
         datetime2 ImportedAt
     }
     "Finance.FinancialTransaction" {
@@ -95,14 +95,37 @@ Each table has an `Id int IDENTITY(1,1)` primary key. All columns are required e
 |---|---|---|
 | `Finance.FinancialInstitution` | `Name nvarchar(100)` | Unique name |
 | `Finance.Account` | `FinancialInstitutionId int`, `Name nvarchar(100)` | Institution FK. User-defined name. |
-| `Finance.Statement` | `AccountId int`, `AccountIdentifier nvarchar(100) NULL`, `EndingDate date`, `PreviousBalance decimal(19,4)`, `EndingBalance decimal(19,4)`, `FileName nvarchar(255)`, `FileHash binary(32)`, `ImportedAt datetime2(3)` | Account FK. Unique file hash across the database. Import time defaults to `SYSUTCDATETIME()`. |
+| `Finance.Statement` | `AccountId int`, `AccountIdentifier nvarchar(100) NULL`, `EndingDate date`, `PreviousBalance decimal(19,4)`, `EndingBalance decimal(19,4)`, `FileName nvarchar(255)`, `StatementHash binary(32)`, `ImportedAt datetime2(3)` | Account FK. Unique pair `(AccountId, StatementHash)`. Import time defaults to `SYSUTCDATETIME()`. |
 | `Finance.FinancialTransaction` | `StatementId int`, `StatementTransactionNumber int`, `SaleDate date NULL`, `PostDate date`, `Description nvarchar(1000)`, `Amount decimal(19,4)` | Statement FK. Ordinal must be at least 1 and unique within its statement. Purchases are positive, payments and credits negative. |
 
-`Finance.Account.Id` is the internal database key used by `Finance.Statement.AccountId`. An account represents a logical financial account that can survive identifier changes such as a card replacement. Each statement preserves the primary identifier from its source document in `Finance.Statement.AccountIdentifier`. Store truncated or masked values as printed, including leading zeros and separators. Store NULL for missing or ambiguous evidence. The identifier is neither a primary key nor unique, even within an institution. Store the SHA-256 digest of the original PDF bytes as 32 bytes. The unique constraint prevents concurrent duplicate imports of the same file. Different bytes can still represent the same financial activity.
+`Finance.Account.Id` is the internal database key used by `Finance.Statement.AccountId`. An account represents a logical financial account that can survive identifier changes such as a card replacement. Each statement preserves the primary identifier from its source document in `Finance.Statement.AccountIdentifier`. Store truncated or masked values as printed, including leading zeros and separators. Store NULL for missing or ambiguous evidence. The identifier is neither a primary key nor unique, even within an institution.
 
 Future batch persistence must validate the account and input lengths and assign `StatementTransactionNumber` from the original extracted sequence starting at 1 for each statement. Read in ordinal order. Identical-looking rows remain distinct. The database enforces positivity and uniqueness. The importer must ensure there are no gaps. Save the statement and all its transactions in one transaction and roll back the whole import on any failure.
 
-Indexes on `Finance.Account.FinancialInstitutionId` and `Finance.Statement.AccountId` support parent joins. The nonunique statement index on `(AccountIdentifier, AccountId)` supports historical lookups. Join to `Finance.Account` to restrict matches by `FinancialInstitutionId`. The unique index on `(StatementId, StatementTransactionNumber)` also supports the transaction join.
+The institution FK index on Account and the leading AccountId in the composite unique statement index support parent joins. A separate AccountId index would duplicate that access path. The nonunique statement index on `(AccountIdentifier, AccountId)` supports historical lookups. Join to `Finance.Account` to restrict matches by `FinancialInstitutionId`. The unique index on `(StatementId, StatementTransactionNumber)` also supports the transaction join.
+
+## Statement hash contract
+
+`FinX.Engine.StatementHasher.Compute` returns the 32 raw bytes of SHA-256 over the following concatenated fields, in order. The Console displays those bytes as 64 uppercase hexadecimal characters.
+
+1. FinancialInstitution, PrimaryAccount.Identifier, EndingDate, PreviousBalance, EndingBalance, transaction count.
+2. For each transaction in extraction order, append SaleDate, PostDate, Description, Amount. Include every occurrence of repeated rows. Zero rows contribute only the statement fields, including the count.
+
+Each field begins with a signed 32-bit little-endian **byte count** followed by exactly that many UTF-8 bytes without a BOM. Null is length -1 with no payload. Empty text is length 0. There are no other bytes, separators, names or header. Missing and ambiguous identifiers both contribute null. The account evidence status is excluded.
+
+Use invariant culture. Dates use `yyyy-MM-dd`. Counts are unsigned base-10 text without padding. Decimal text uses fixed-point notation with a leading minus only for negatives, at least one integer digit, no grouping or redundant leading zeros, and up to 28 fractional digits without rounding. Strip trailing fractional zeros and omit the decimal point for integers. Zero is `0`. Preserve strings exactly, including whitespace, Unicode sequences, leading zeros and masks. Reject invalid UTF-16 instead of substituting characters.
+
+Exclude suggested and user-defined account names, PDF bytes and metadata, file name, import timestamp and database IDs. PDFs that shred to identical fields yield identical hashes. Changes to this contract or extracted text can affect historical matches. Keep the fixed synthetic test vector and plan for compatibility before changing the format.
+
+## Future duplicate detection
+
+After validating input and authorizing the account, the persistence API must recompute the hash with the shared Engine implementation independently of any client digest. Apply these rules in order and enforce them under concurrency. The composite unique constraint protects against racing duplicate inserts.
+
+| Within the resolved account | Import behavior |
+|---|---|
+| Same StatementHash | Reject the duplicate. |
+| Same EndingDate with a different StatementHash | Flag a potential duplicate and require user intervention. A correction or reissue may share the date. |
+| Neither | Proceed with import. |
 
 ## Institution and account names
 

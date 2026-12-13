@@ -14,6 +14,7 @@ internal static class StatementReport
         output.WriteLine($"Previous balance: {Money(statement.PreviousBalance)}");
         output.WriteLine($"Ending balance: {Money(statement.EndingBalance)}");
         output.WriteLine($"Transactions extracted: {rows.Count}");
+        output.WriteLine($"StatementHash: {Convert.ToHexString(StatementHasher.Compute(statement))}");
         output.WriteLine();
 
         const int dateWidth = 10;

@@ -17,7 +17,7 @@ See [Architecture](docs/architecture.md) and [Milestone 1 — FinX Hello World](
 
 ## Status
 
-Azure SQL reads and writes are verified through the deployed, function-key-protected Hello World GET and POST endpoints. The Console verifies Costco Visa balance reconciliation and displays the institution (Citibank), suggested account name (Costco Visa), primary account identifier, all extracted transactions and signed totals. Browser import, transaction persistence and the transaction grid are planned.
+Azure SQL reads and writes are verified through the deployed, function-key-protected Hello World GET and POST endpoints. The Console verifies Costco Visa balance reconciliation and displays the institution (Citibank), suggested account name (Costco Visa), primary account identifier, SHA-256 statement content hash, all extracted transactions and signed totals. Browser import, duplicate detection, transaction persistence and the transaction grid are planned.
 
 | Project | Responsibility |
 |---|---|

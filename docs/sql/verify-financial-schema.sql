@@ -34,21 +34,28 @@ BEGIN TRY
     VALUES (@institution, N'Synthetic B');
     DECLARE @secondAccount int = SCOPE_IDENTITY();
 
-    INSERT Finance.Statement (AccountId, AccountIdentifier, EndingDate, PreviousBalance, EndingBalance, FileName, FileHash)
+    INSERT Finance.Statement (AccountId, AccountIdentifier, EndingDate, PreviousBalance, EndingBalance, FileName, StatementHash)
     VALUES (@account, @identifier, '20300131', 0, 15, N'synthetic-a.pdf', @hash);
     DECLARE @statement int = SCOPE_IDENTITY();
 
-    INSERT Finance.Statement (AccountId, AccountIdentifier, EndingDate, PreviousBalance, EndingBalance, FileName, FileHash)
-    VALUES (@secondAccount, @identifier, '20300131', 0, 1, N'synthetic-b.pdf', HASHBYTES('SHA2_256', @name + N'B'));
+    INSERT Finance.Statement (AccountId, AccountIdentifier, EndingDate, PreviousBalance, EndingBalance, FileName, StatementHash)
+    VALUES (@secondAccount, @identifier, '20300131', 0, 1, N'synthetic-b.pdf', @hash);
     DECLARE @secondStatement int = SCOPE_IDENTITY();
+
+    IF (SELECT COUNT(DISTINCT AccountId) FROM Finance.Statement
+        WHERE AccountId IN (@account, @secondAccount) AND StatementHash = @hash) <> 2
+        THROW 51107, 'Both accounts must accept the same statement hash.', 1;
 
     -- Account A used a different identifier before sharing its current suffix with B.
     DECLARE @historical nvarchar(100) = N'00XX-OLD';
-    INSERT Finance.Statement (AccountId, AccountIdentifier, EndingDate, PreviousBalance, EndingBalance, FileName, FileHash)
+    INSERT Finance.Statement (AccountId, AccountIdentifier, EndingDate, PreviousBalance, EndingBalance, FileName, StatementHash)
     VALUES
         (@account, NULL, '20291031', 0, 0, N'missing.pdf', HASHBYTES('SHA2_256', @name + N'C')),
         (@account, @historical, '20291130', 0, 0, N'nov.pdf', HASHBYTES('SHA2_256', @name + N'D')),
         (@account, @historical, '20291231', 0, 0, N'dec.pdf', HASHBYTES('SHA2_256', @name + N'E'));
+
+    IF (SELECT COUNT(DISTINCT StatementHash) FROM Finance.Statement WHERE AccountId = @account) <> 4
+        THROW 51108, 'Expected four distinct statement hashes for account A.', 1;
 
     IF NOT EXISTS (SELECT 1 FROM Finance.Statement WHERE AccountId = @account AND AccountIdentifier IS NULL)
         THROW 51105, 'Missing statement identifier did not round-trip as NULL.', 1;
@@ -86,7 +93,7 @@ BEGIN TRY
         JOIN Finance.Statement AS s ON s.AccountId = a.Id
         JOIN Finance.FinancialTransaction AS t ON t.StatementId = s.Id
         WHERE i.Name = @name AND a.Id = @account AND s.Id = @statement
-          AND s.FileHash = @hash AND s.ImportedAt IS NOT NULL
+          AND s.StatementHash = @hash AND s.ImportedAt IS NOT NULL
         GROUP BY s.Id, s.PreviousBalance, s.EndingBalance
         HAVING COUNT(*) = 3 AND s.PreviousBalance + SUM(t.Amount) = s.EndingBalance
            AND COUNT(CASE WHEN t.StatementTransactionNumber IN (1, 2)
@@ -97,11 +104,12 @@ BEGIN TRY
         THROW 51103, 'Synthetic financial hierarchy failed verification.', 1;
 
     BEGIN TRY
-        UPDATE Finance.Statement SET FileHash = @hash WHERE Id = @secondStatement;
-        THROW 51110, 'Expected UQ_Statement_FileHash to reject the update.', 1;
+        UPDATE Finance.Statement SET StatementHash = @hash
+        WHERE AccountId = @account AND EndingDate = '20291231';
+        THROW 51110, 'Expected UQ_Statement_AccountId_StatementHash to reject the update.', 1;
     END TRY
     BEGIN CATCH
-        IF ERROR_NUMBER() <> 2627 OR CHARINDEX(N'UQ_Statement_FileHash', ERROR_MESSAGE()) = 0
+        IF ERROR_NUMBER() <> 2627 OR CHARINDEX(N'UQ_Statement_AccountId_StatementHash', ERROR_MESSAGE()) = 0
             THROW;
     END CATCH;
 

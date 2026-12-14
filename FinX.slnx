@@ -24,5 +24,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/FinX.Engine.Tests/FinX.Engine.Tests.csproj" />
+    <Project Path="tests/FinX.Functions.Tests/FinX.Functions.Tests.csproj" />
   </Folder>
 </Solution>

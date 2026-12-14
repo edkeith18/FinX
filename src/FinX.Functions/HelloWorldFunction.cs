@@ -4,7 +4,6 @@ using System.Net;
 using System.Text.Json;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Http;
-using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
@@ -29,7 +28,7 @@ public sealed class HelloWorldFunction(
 
         try
         {
-            await using var connection = CreateSqlConnection();
+            await using var connection = FinXSql.CreateConnection(configuration, logger);
             if (connection is null)
             {
                 return request.CreateResponse(HttpStatusCode.InternalServerError);
@@ -103,7 +102,7 @@ public sealed class HelloWorldFunction(
 
         try
         {
-            await using var connection = CreateSqlConnection();
+            await using var connection = FinXSql.CreateConnection(configuration, logger);
             if (connection is null)
             {
                 return request.CreateResponse(HttpStatusCode.InternalServerError);
@@ -143,27 +142,5 @@ public sealed class HelloWorldFunction(
             logger.LogError(exception, "Failed to create a HelloWorld record.");
             return request.CreateResponse(HttpStatusCode.InternalServerError);
         }
-    }
-
-    private SqlConnection? CreateSqlConnection()
-    {
-        var server = configuration["FinXSqlServer"];
-        var database = configuration["FinXSqlDatabase"];
-        if (string.IsNullOrWhiteSpace(server) || string.IsNullOrWhiteSpace(database))
-        {
-            logger.LogError("The FinX SQL server or database application setting is missing.");
-            return null;
-        }
-
-        var connectionString = new SqlConnectionStringBuilder
-        {
-            DataSource = server,
-            InitialCatalog = database,
-            Authentication = SqlAuthenticationMethod.ActiveDirectoryManagedIdentity,
-            Encrypt = SqlConnectionEncryptOption.Mandatory,
-            TrustServerCertificate = false
-        };
-
-        return new SqlConnection(connectionString.ConnectionString);
     }
 }

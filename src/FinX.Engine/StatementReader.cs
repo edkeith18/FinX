@@ -36,7 +36,11 @@ public sealed record AccountIdentification
 public sealed record Statement(string FinancialInstitution, string SuggestedAccountName,
     [property: JsonRequired] AccountIdentification PrimaryAccount,
     DateOnly EndingDate, decimal PreviousBalance,
-    decimal EndingBalance, IReadOnlyList<StatementTransaction> Transactions);
+    decimal EndingBalance, IReadOnlyList<StatementTransaction> Transactions)
+{
+    public bool BalancesReconcile() =>
+        PreviousBalance + Transactions.Sum(row => row.Amount) == EndingBalance;
+}
 
 public sealed record StatementTransaction(DateOnly? SaleDate, DateOnly PostDate, string Description, decimal Amount);
 

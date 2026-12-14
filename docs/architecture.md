@@ -117,6 +117,14 @@ Use invariant culture. Dates use `yyyy-MM-dd`. Counts are unsigned base-10 text 
 
 Exclude suggested and user-defined account names, PDF bytes and metadata, file name, import timestamp and database IDs. PDFs that shred to identical fields yield identical hashes. Changes to this contract or extracted text can affect historical matches. Keep the fixed synthetic test vector and plan for compatibility before changing the format.
 
+## M1 statement import
+
+The Function-key protected `POST /api/statements/import` accepts the shared request for this single-user deployment. The server validates required fields, SQL limits, exact monetary scale and balance reconciliation before opening SQL. It computes the statement hash with Engine. The request cannot choose database IDs or supply a digest.
+
+M1 requires a present primary identifier even for a new institution. Create a missing institution and create an account with the suggested name only if the institution has no accounts. Otherwise match the exact printed identifier across historical statements in that institution. Reuse exactly one distinct account and preserve its name. Reject zero or multiple matches. Reject both exact duplicates and different content with the same account and ending date. The interactive options below are deferred.
+
+A serializable SQL transaction takes an update lock on the institution lookup, including the key range for a missing name. This serializes competing imports before account creation and duplicate checks. The unique account/hash key also guards duplicate inserts. The server sends ordered rows in one parameter and uses `OPENJSON` array indexes plus one for statement ordinals. All writes share the transaction. Commit only after checking the inserted row count. See [M1 operation and verification](milestone-01-hello-world.md#m1-statement-import-api).
+
 ## Future duplicate detection
 
 After validating input and authorizing the account, the persistence API must recompute the hash with the shared Engine implementation independently of any client digest. Apply these rules in order and enforce them under concurrency. The composite unique constraint protects against racing duplicate inserts.
@@ -131,7 +139,7 @@ After validating input and authorizing the account, the persistence API must rec
 
 Every shredder supplies a canonical `Statement.FinancialInstitution` and a meaningful default `Statement.SuggestedAccountName`. A positively identified format can establish the institution without a separate PDF lookup. For Costco Visa, the institution is `Citibank` and the suggestion is `Costco Visa`.
 
-Future persistence will automatically create the institution on first encounter. When creating an account, the user can accept or customize the suggestion. A suggestion must never overwrite a user-defined name.
+Create the institution on first encounter. Future interactive account creation will let the user accept or customize the suggestion. A suggestion must never overwrite a user-defined name.
 
 ## Future account resolution
 

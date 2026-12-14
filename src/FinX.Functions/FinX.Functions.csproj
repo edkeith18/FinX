@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../FinX.Engine/FinX.Engine.csproj" />
+    <InternalsVisibleTo Include="FinX.Functions.Tests" />
   </ItemGroup>
 
   <ItemGroup>

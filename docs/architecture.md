@@ -25,7 +25,7 @@ flowchart TD
 
 ## Project structure
 
-`FinX.Console` and `FinX.Web` both reference `FinX.Engine`. Engine is a C# library for statement detection, shredding, normalization, and financial rules. Keep it compatible with WebAssembly and independent of both entry points. Console runs and validates statement shredders against local PDFs without a database connection. The browser uses Azure Functions for persistence.
+`FinX.Console`, `FinX.Web` and `FinX.Functions` reference `FinX.Engine`. Engine is a C# library for statement detection, shredding, normalization, and financial rules. Keep it compatible with WebAssembly and independent of both entry points. Console runs and validates statement shredders against local PDFs without a database connection. The browser uses Azure Functions for persistence.
 
 ## Responsibilities
 
@@ -153,6 +153,10 @@ Every shredder must attempt to extract the printed primary account identifier. O
 - `Ambiguous` carries no identifier when the evidence conflicts or cannot be resolved safely.
 
 Even a present identifier can match multiple accounts within one institution. Never use a suffix as a unique key or choose a default account. Future persistence must require an unambiguous, server-authorized account association. Keep printed identifiers out of logs.
+
+## Shared import contracts
+
+`FinX.Engine.Contracts` defines the System.Text.Json request and response for statement imports. The request carries the Engine statement and source file name. The response carries the statement ID, account ID and transaction count. The required primary account object carries an explicit status and nullable identifier. Deserialization uses the existing account identification factories to enforce valid combinations.
 
 ## API examples
 

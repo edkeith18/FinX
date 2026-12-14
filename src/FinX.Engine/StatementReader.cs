@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Serialization;
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.Content;
 
@@ -7,6 +8,7 @@ namespace FinX.Engine;
 public enum AccountIdentifierStatus { Missing, Present, Ambiguous }
 
 /// <summary>Printed primary account evidence only. Never a unique account key.</summary>
+[JsonConverter(typeof(AccountIdentificationJsonConverter))]
 public sealed record AccountIdentification
 {
     public AccountIdentifierStatus Status { get; }
@@ -32,7 +34,7 @@ public sealed record AccountIdentification
 }
 
 public sealed record Statement(string FinancialInstitution, string SuggestedAccountName,
-    AccountIdentification PrimaryAccount,
+    [property: JsonRequired] AccountIdentification PrimaryAccount,
     DateOnly EndingDate, decimal PreviousBalance,
     decimal EndingBalance, IReadOnlyList<StatementTransaction> Transactions);
 

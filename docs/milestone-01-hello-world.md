@@ -46,6 +46,7 @@ The local reference check confirmed 11 rows, including a payment with no sale da
 - [x] Synthetic tests verify that Costco Visa returns `Citibank` as `FinancialInstitution` and `Costco Visa` as `SuggestedAccountName`.
 - [x] The Costco Visa shredder returns the primary statement identifier independently of supplemental cards. Synthetic tests verify masked, missing and conflicting identifiers.
 - [x] The first supported test statement yields the expected complete set of dates, descriptions and amounts.
+- [x] Shared import request and response round-trip through System.Text.Json with all three account states, ordered transactions and unchanged statement hashes.
 - [ ] A single authenticated batch API call writes the statement and transactions atomically.
 - [ ] A GET API returns stored records with their originating institution.
 - [ ] The transaction grid displays date, institution, description and amount.

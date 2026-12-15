@@ -19,11 +19,11 @@ See [Architecture](docs/architecture.md) and [Milestone 1 — FinX Hello World](
 
 Azure SQL reads and writes are verified through the deployed, function-key-protected Hello World GET and POST endpoints. The Console verifies Costco Visa balance reconciliation and displays the institution (Citibank), suggested account name (Costco Visa), primary account identifier, SHA-256 statement content hash, all extracted transactions and signed totals.
 
-The M1 statement import Function is implemented and unit-tested locally. SQL execution and deployment remain unverified. Browser import and the transaction grid are planned.
+Console upload and the M1 import Function are implemented and tested locally with synthetic data and simulated HTTP responses. Revised schema deployment and live import remain unverified. Browser import and the transaction grid are planned.
 
 | Project | Responsibility |
 |---|---|
-| `FinX.Engine` | Shared C# library for statement parsing and financial logic |
+| `FinX.Engine` | Shared C# library for statement parsing, financial logic and import requests |
 | `FinX.Console` | Local command-line entry point for developing and testing Engine |
 | `FinX.Web` | Blazor WebAssembly entry point for browser workflows |
 | `FinX.Functions` | Isolated Azure Functions HTTP API |
@@ -37,6 +37,22 @@ dotnet run --project src/FinX.Console -- shred "/path/to/statement.pdf"
 dotnet test FinX.slnx
 dotnet run --project src/FinX.Web --launch-profile http
 ```
+
+## Upload a statement
+
+First verify the [M1 SQL and Function prerequisites](docs/milestone-01-hello-world.md#m1-statement-import-api). The [schema script](docs/sql/financial-schema.sql) creates missing tables only. Existing older tables need a separate migration before [verification](docs/sql/verify-financial-schema.sql).
+
+Set `FINX_API_URL` to the trusted Function app HTTPS origin without a path or query. Supply the `ImportStatement` Function key through `FINX_FUNCTION_KEY`. For example, in zsh on macOS with the .NET 10 SDK, replace the host and file path below.
+
+```zsh
+export FINX_API_URL='https://your-function-app.azurewebsites.net'
+read -rs 'FINX_FUNCTION_KEY?ImportStatement key: ' && export FINX_FUNCTION_KEY
+echo
+dotnet run --project src/FinX.Console -- upload "/path/to/statement.pdf"
+unset FINX_FUNCTION_KEY
+```
+
+`shred` needs no configuration. `upload` prints the same sensitive report and immediately submits the extracted statement and base file name to `/api/statements/import`. The PDF stays local. Success prints statement ID, account ID and inserted count. Failures return nonzero, including HTTP 409 for a duplicate or conflicting ending date. Check SQL before retrying an unconfirmed upload.
 
 ## Financial data safety
 

@@ -72,13 +72,13 @@ The local reference check confirmed 11 rows, including a payment with no sale da
 - [ ] Reject matching content within the same account even when PDF metadata differs. Reject a matching ending date with different content in M1. Defer interactive review.
 - [ ] Unsupported, ambiguous or malformed statements produce useful errors and no partial imports.
 - [x] Local extraction validates purchase and payment totals, reconciles the ending balance and reports the extracted record count.
-- [ ] Synthetic fixtures/tests cover success, duplicate and unsupported-format cases.
+- [x] Synthetic tests cover successful Console upload requests and duplicate responses through the Engine HTTP client with a simulated server, and unsupported PDFs through StatementReader. Live SQL verification remains pending.
 
 ## Completed infrastructure experiments
 
 ### Direct console-to-SQL connectivity — Verified November 29, 2026
 
-`FinX.Console` connected directly to Azure SQL using Microsoft Entra authentication, inserted two `HelloWorld` records, and retrieved them after restarting the console, verifying persistence and direct SQL reads/writes. The experiment is complete. The Console now runs local statement shredders only.
+`FinX.Console` connected directly to Azure SQL using Microsoft Entra authentication, inserted two `HelloWorld` records, and retrieved them after restarting the console, verifying persistence and direct SQL reads/writes. The experiment is complete. The Console now uses the import Function for persistence.
 
 ### Azure Function-to-SQL read connectivity — Verified December 2, 2026
 
@@ -96,7 +96,7 @@ Both functions were deployed successfully through the VS Code Azure Functions ex
 
 ### Original financial database schema — Verified December 12, 2026
 
-Deployed and verified `FinancialInstitution`, `Account`, `Statement` and `FinancialTransaction` in the `Finance` schema in Azure SQL. The batch API for saving statements and transactions remains planned.
+Deployed and verified `FinancialInstitution`, `Account`, `Statement` and `FinancialTransaction` in the `Finance` schema in Azure SQL. This verification predates the revised schema and batch import Function.
 
 ## Not included
 

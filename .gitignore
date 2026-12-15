@@ -3,7 +3,6 @@
 **/obj/
 
 # VS Code
-.vscode/
 
 # Visual Studio local workspace files
 .vs/

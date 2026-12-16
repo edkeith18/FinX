@@ -1,6 +1,6 @@
 # FinX Architecture
 
-**Status:** Milestone 1 design — December 13, 2026
+**Milestone 1** · Updated December 15, 2026 · [Implementation status and acceptance criteria](milestone-01-hello-world.md)
 
 ## Goals
 
@@ -10,7 +10,7 @@ Build a personal financial management and analysis app that imports financial in
 
 FinX is a single-user application. Independent deployments share the codebase and each has its own Azure SQL database. Financial tables use the dedicated `Finance` schema. The connectivity experiment remains in `dbo.HelloWorld`. There are no tenant, portfolio, user or membership tables. The API must still authenticate requests and authorize access within the deployment. SQL stores statement metadata and transactions only. Original PDFs stay out of SQL.
 
-## Stack
+## Target architecture
 
 ```mermaid
 flowchart TD
@@ -25,7 +25,11 @@ flowchart TD
 
 ## Project structure
 
-`FinX.Console`, `FinX.Web` and `FinX.Functions` reference `FinX.Engine`. Engine is a C# library for statement detection, shredding, normalization, and financial rules. Keep it compatible with WebAssembly and independent of both entry points. Console runs and validates statement shredders against local PDFs without a database connection. The browser uses Azure Functions for persistence.
+`FinX.Console`, `FinX.Web` and `FinX.Functions` reference `FinX.Engine`. Engine contains the statement reader, institution-specific shredders, reconciliation, hashing, shared import contracts and HTTP upload client. Keep it independent of UI and host configuration.
+
+- **Console** provides two commands. `shred` reads a local PDF and prints the report. `upload` first produces the same report, then sends the extracted statement and base file name to the import Function through `StatementUploader.UploadAsync`. Neither command connects directly to SQL.
+- **Web** is a Blazor WebAssembly client. The first browser workflow ends with an in-memory preview. Persistence and retrieval are separate capabilities.
+- **Functions** owns database access, validates import requests and commits each statement and its transactions together.
 
 ## Responsibilities
 
@@ -41,13 +45,22 @@ The browser **does not connect directly to Azure SQL** and must never contain SQ
 
 ## Import data flow
 
-1. Select PDF in browser.
-2. Use PdfPig in Engine to read positioned text from a PDF stream. Select exactly one institution-specific shredder by content. The first supported format is Costco Visa.
-3. The selected shredder extracts statement metadata, including primary account identification, and transactions.
-4. Convert to normalized transaction candidates; validate extraction and reconcile statement count/totals where feasible.
-5. Send an authenticated **batch import** to Azure Functions.
-6. Server validates the authorized account association, computes the statement content hash and checks for duplicates within that account, and atomically saves statement and transactions in Azure SQL.
-7. GET stored transactions with institution attribution and render a grid.
+### Local extraction and preview
+
+1. Pass a PDF stream to `StatementReader.Read(Stream)`. Engine uses PdfPig to read positioned text and requires exactly one matching `IStatementShredder`.
+2. The Costco Visa shredder checks purchases and payments separately against the statement totals. It also checks that the previous balance plus the signed transaction amounts equals the ending balance. Reject an inconsistent statement before displaying a successful result.
+3. Use the returned `Statement` for the report. Preserve transaction order, repeated rows, nullable sale dates and signed amounts. Use `StatementHasher.Compute` for the digest and `Statement.BalancesReconcile()` for the balance check.
+
+In the browser, keep the PDF and results in memory. Selecting or previewing a file must never trigger an upload. Azure Static Web Apps serves the application files. The browser runs the extraction and renders the preview locally.
+
+### Persistence and retrieval
+
+The Console implements the write path. Browser persistence requires user authentication and authorization before the browser can use the API.
+
+1. Send a single authenticated request containing the base file name and extracted statement. The PDF stays on the device.
+2. The Function validates the request, computes the hash, resolves the account and checks for duplicates. Save all rows in one SQL transaction.
+3. Return the generated statement ID, account ID and inserted row count.
+4. The planned read endpoint will return stored transactions with their financial institution. The browser must be able to display them after a reload without reopening the PDF.
 
 ## Financial database schema
 
@@ -80,8 +93,8 @@ erDiagram
     }
     "Finance.FinancialTransaction" {
         int Id PK
-        int StatementId FK
-        int StatementTransactionNumber
+        int StatementId FK, UK
+        int StatementTransactionNumber UK
         date SaleDate
         date PostDate
         nvarchar Description
@@ -98,9 +111,9 @@ Each table has an `Id int IDENTITY(1,1)` primary key. All columns are required e
 | `Finance.Statement` | `AccountId int`, `AccountIdentifier nvarchar(100) NULL`, `EndingDate date`, `PreviousBalance decimal(19,4)`, `EndingBalance decimal(19,4)`, `FileName nvarchar(255)`, `StatementHash binary(32)`, `ImportedAt datetime2(3)` | Account FK. Unique pair `(AccountId, StatementHash)`. Import time defaults to `SYSUTCDATETIME()`. |
 | `Finance.FinancialTransaction` | `StatementId int`, `StatementTransactionNumber int`, `SaleDate date NULL`, `PostDate date`, `Description nvarchar(1000)`, `Amount decimal(19,4)` | Statement FK. Ordinal must be at least 1 and unique within its statement. Purchases are positive, payments and credits negative. |
 
-`Finance.Account.Id` is the internal database key used by `Finance.Statement.AccountId`. An account represents a logical financial account that can survive identifier changes such as a card replacement. Each statement preserves the primary identifier from its source document in `Finance.Statement.AccountIdentifier`. Store truncated or masked values as printed, including leading zeros and separators. Store NULL for missing or ambiguous evidence. The identifier is neither a primary key nor unique, even within an institution.
+`Finance.Account.Id` is the internal database key used by `Finance.Statement.AccountId`. An account represents a logical financial account that can survive identifier changes such as a card replacement. Each statement preserves the primary identifier from its source document in `Finance.Statement.AccountIdentifier`. Store truncated or masked values as printed, including leading zeros and separators. The schema allows NULL for missing or ambiguous evidence. The M1 import endpoint rejects either case before writing. The identifier is neither a primary key nor unique, even within an institution.
 
-Future batch persistence must validate the account and input lengths and assign `StatementTransactionNumber` from the original extracted sequence starting at 1 for each statement. Read in ordinal order. Identical-looking rows remain distinct. The database enforces positivity and uniqueness. The importer must ensure there are no gaps. Save the statement and all its transactions in one transaction and roll back the whole import on any failure.
+The import Function validates the account and input lengths and assigns `StatementTransactionNumber` from the original extracted sequence starting at 1 for each statement. Read in ordinal order. Identical-looking rows remain distinct. The database enforces positivity and uniqueness. The importer must ensure there are no gaps. Save the statement and all its transactions in one transaction and roll back the whole import on any failure.
 
 The institution FK index on Account and the leading AccountId in the composite unique statement index support parent joins. A separate AccountId index would duplicate that access path. The nonunique statement index on `(AccountIdentifier, AccountId)` supports historical lookups. Join to `Finance.Account` to restrict matches by `FinancialInstitutionId`. The unique index on `(StatementId, StatementTransactionNumber)` also supports the transaction join.
 
@@ -160,22 +173,24 @@ Every shredder must attempt to extract the printed primary account identifier. O
 - `Missing` carries no identifier when no usable primary value was found.
 - `Ambiguous` carries no identifier when the evidence conflicts or cannot be resolved safely.
 
-Even a present identifier can match multiple accounts within one institution. Never use a suffix as a unique key or choose a default account. Future persistence must require an unambiguous, server-authorized account association. Keep printed identifiers out of logs.
+Even a present identifier can match multiple accounts within one institution. Never use a suffix as a unique key or choose a default account. Persistence requires an unambiguous, server-authorized account association. Keep printed identifiers out of logs.
 
 ## Shared import contracts
 
 `FinX.Engine.Contracts` defines the System.Text.Json request and response for statement imports. The request carries the Engine statement and source file name. The response carries the statement ID, account ID and transaction count. The required primary account object carries an explicit status and nullable identifier. Deserialization uses the existing account identification factories to enforce valid combinations.
 
-## API examples
+## API endpoints
 
-- `GET /api/transactions` — retrieve transactions and institution attribution (filtering/pagination later).
-- `POST /api/statements/import` — atomic batch import.
+- `GET /api/transactions` (planned) — retrieve transactions and institution attribution (filtering/pagination later).
+- `POST /api/statements/import` (implemented) — atomic batch import.
 - Later: narrowly scoped CRUD endpoints for supported records.
 
 ## Security and operations
 
-Use HTTPS, authentication and server-enforced record access; least-privilege database access and managed credentials; no secrets in the browser or repository. Never commit actual financial documents. Avoid sensitive payloads in logs. Evaluate Azure free-tier constraints, billing alerts, backup and restore before production use.
+Use HTTPS, authentication and server-enforced record access. Use least-privilege database access and managed credentials. Keep secrets out of the browser and repository. Never commit actual financial documents. Avoid sensitive payloads in logs. Evaluate Azure free-tier constraints, billing alerts, backup and restore before production use.
+
+The Console reads `FINX_API_URL` and `FINX_FUNCTION_KEY` from its environment and supplies the key in the `x-functions-key` header. Keep the key out of WebAssembly, browser storage and downloaded configuration. The Function connects to Azure SQL using managed identity.
 
 ## Deferred choices
 
-Authentication approach; browser validation of PdfPig; source PDF retention outside SQL; Azure provisioning and exact tiers; currency modeling; reconciliation rules; categories and reporting.
+Microsoft Entra ID is the proposed browser sign-in provider. Before enabling browser persistence, define how the API validates the caller and restricts access to the authorized user. Other open decisions include PDF retention outside SQL, hosting tiers, currency modeling, reconciliation for additional formats, categories and reporting.

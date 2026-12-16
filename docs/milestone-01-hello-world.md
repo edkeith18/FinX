@@ -1,24 +1,41 @@
 # Milestone 1 — FinX Hello World
 
-**Status:** In progress. The deployed Hello World HTTP API has verified read and write access to Azure SQL. The original financial schema was verified in Azure SQL. The revised schema with statement-level identifiers and account-scoped content hashes awaits deployment and verification. Local Costco Visa extraction and reconciliation are verified. The M1 import Function is implemented locally and awaits SQL integration and deployment verification. Browser import and the transaction grid remain planned.
+**In progress · December 15, 2026**
+
+On December 14, a Costco Visa statement was uploaded through the deployed import Function using `FinX.Console`. The resulting data was verified in Azure SQL. This confirms the live write path for a successful import.
+
+**Next step** — Build a local statement preview in `FinX.Web`, then deploy it to Azure Static Web Apps. The existing Blazor WebAssembly home page displays the Engine version. Browser authentication, saving and retrieval follow preview verification.
 
 ## Goal
 
 Upload a financial institution PDF, automatically recognize its source, shred its transactions, save them in Azure SQL, and show all transactions with the institution they came from. Validate the end-to-end architecture without adding financial analysis.
 
-## User story
+## End-to-end user story
 
 1. Select a PDF financial statement in Blazor WebAssembly.
-2. Detect the financial institution/statement format based on PDF content, not the filename.
+2. Detect the financial institution/statement format from PDF content.
 3. Invoke the matching **shredder** to extract transactions.
-4. Persist statement and transactions through Azure Functions to Azure SQL.
-5. Display stored transactions with date, institution, description and amount.
+4. Review the extracted statement and transactions in memory.
+5. Persist statement and transactions through Azure Functions to Azure SQL.
+6. Display stored transactions with date, institution, description and amount.
 
 Implement **one institution and one known PDF layout** first. A second layout can later validate extensibility.
 
+## Browser preview
+
+Use the existing `FinX.Web` project and [shared Engine workflow](architecture.md#local-extraction-and-preview). Keep the preview independent of Azure Functions and SQL. Use the same synthetic statement in the Console and browser to compare results.
+
+| Display | Contents |
+|---|---|
+| Statement | Institution, suggested account name, primary identifier or evidence status, ending date and statement hash |
+| Reconciliation | Previous balance, total positive amounts, total negative amounts, net amount, ending balance, transaction count and reconciliation result |
+| Transactions | Sale date when present, post date, description and signed amount in statement order. Show the institution in the preview header. |
+
+Use `StatementReader.Read(Stream)` for extraction. A reconciliation failure raises an error during extraction. Clear any prior results when a new file is selected and display a useful error if it fails. Never send financial data to a server during preview.
+
 ## Financial database schema
 
-Each single-user deployment has a separate Azure SQL database. The [schema diagram and column definitions](architecture.md#financial-database-schema) describe the four tables in the `Finance` schema. Each `FinancialTransaction` belongs to a `Statement`, which references an `Account` under a `FinancialInstitution`. Only the internal account ID identifies the account uniquely. Each statement records its own optional primary identifier so a logical account can retain its history across card replacements. Identifiers may be masked, truncated or shared. Missing or ambiguous evidence yields NULL.
+Each single-user deployment has a separate Azure SQL database. The [schema diagram and column definitions](architecture.md#financial-database-schema) describe the four tables in the `Finance` schema. Each `FinancialTransaction` belongs to a `Statement`, which references an `Account` under a `FinancialInstitution`. Only the internal account ID identifies the account uniquely. Each statement records its own optional primary identifier so a logical account can retain its history across card replacements. Identifiers may be masked, truncated or shared. The schema permits NULL. Engine reports missing or ambiguous evidence without an identifier, and the M1 import Function rejects either status with HTTP 400 and `identifier_required`.
 
 Future interactive imports will follow the [account naming rules](architecture.md#institution-and-account-names) and [historical matching rules](architecture.md#future-account-resolution). They must save the statement and all rows atomically. The API must independently compute [StatementHash](architecture.md#statement-hash-contract) from shredded content and apply the [duplicate checks](architecture.md#future-duplicate-detection) within the authorized account. Do not store the PDF in SQL. Assign `StatementTransactionNumber` from the extracted order starting at 1 for each statement, including repeated identical rows.
 
@@ -52,27 +69,58 @@ The local reference check confirmed 11 rows, including a payment with no sale da
 
 ## Acceptance criteria
 
-- [x] **Console SQL connectivity experiment:** The retired Console experiment verified Azure SQL inserts and reads by ID using Microsoft Entra authentication. Two inserted records were independently confirmed in Azure SQL Query Editor and retrieved by ID after restarting the console, verifying persistence.
-- [x] **Azure Function-to-SQL read experiment:** The deployed, authenticated GET endpoint retrieves Hello World records by ID.
-- [x] **Azure Function-to-SQL write experiment:** The authenticated POST inserted a Hello World record in Azure SQL and returned HTTP 201 with the SQL-generated ID and UTC creation time. GET retrieved the new record by ID, confirming persistence.
-- [ ] Deploy the revised four-table schema and verify changed, shared and NULL statement identifiers in Azure SQL. Confirm repeated historical matches return one distinct account.
-- [ ] Confirm that rerunning the deployment leaves the existing schema and data intact.
-- [ ] The browser accepts a PDF selection.
+### Extraction and reporting
+
 - [x] A recognized Costco Visa PDF selects the correct institution-specific shredder.
 - [x] Synthetic tests verify that Costco Visa returns `Citibank` as `FinancialInstitution` and `Costco Visa` as `SuggestedAccountName`.
 - [x] The Costco Visa shredder returns the primary statement identifier independently of supplemental cards. Synthetic tests verify masked, missing and conflicting identifiers.
 - [x] The first supported test statement yields the expected complete set of dates, descriptions and amounts.
+- [x] Local extraction validates purchase and payment totals, reconciles the ending balance and reports the extracted record count.
+- [x] Engine computes SHA-256 over normalized statement contents. Synthetic tests verify the fixed digest, culture independence, decimal precision, nullable fields, order and multiplicity.
+
+### Console and import API
+
 - [x] Shared import request and response round-trip through System.Text.Json with all three account states, ordered transactions and unchanged statement hashes.
 - [x] Local tests verify the import trigger configuration, input checks, conflict codes, computed hash and ordered SQL parameter payload.
-- [ ] A single authenticated batch API call writes the statement and transactions atomically.
+- [x] Synthetic tests verify the Engine upload client against simulated success and duplicate responses. Reader tests cover unsupported PDFs.
+- [x] The deployed import Function accepted an authenticated Console upload and the resulting data was verified in Azure SQL on December 14, 2026.
+
+### Browser preview and deployment
+
+- [ ] Select a PDF in the browser and show progress during processing.
+- [ ] Run PdfPig and the existing Engine shredder in WebAssembly. Match the Console metadata, hash, totals and reconciliation result.
+- [ ] Display the in-memory transaction grid with correct dates, signs, order and repeated rows.
+- [ ] Select another file without reloading. Invalid input clears stale results and produces a useful error.
+- [ ] Verify that preview sends no PDF, extracted data or credentials over the network and retains no financial data after reload.
+- [ ] Deploy the preview to Azure Static Web Apps.
+- [ ] Verify the deployed preview on Windows.
+- [ ] Verify the deployed preview on macOS.
+- [ ] Verify the deployed preview on iPhone.
+
+### Browser persistence and retrieval
+
+- [ ] Authenticate the user and restrict API access to the authorized identity. Keep Function keys out of the browser.
+- [ ] Save the reviewed statement through one authenticated batch request from the browser.
 - [ ] A GET API returns stored records with their originating institution.
-- [ ] The transaction grid displays date, institution, description and amount.
-- [x] Engine computes SHA-256 over normalized statement contents. Synthetic tests verify the fixed digest, culture independence, decimal precision, nullable fields, order and multiplicity.
-- [ ] Verify in SQL that duplicate hashes fail within an account, different hashes succeed within it and identical hashes succeed across accounts.
+- [ ] Reload the application and display stored transactions with date, institution, description and amount without selecting the PDF again.
+
+### Database integrity
+
+Use an isolated database and synthetic data for failure and concurrency tests.
+
+- [ ] Verify the revised schema with changed, shared and NULL identifiers. Repeated historical matches for one account must resolve to one distinct account.
+- [ ] Confirm that rerunning the deployment leaves the existing schema and data intact.
+- [ ] Force a transaction-row insertion failure and confirm that the entire import rolls back.
+- [ ] Test concurrent first imports, duplicate imports and same-date conflicts.
+- [ ] Within one account, reject duplicate hashes and accept different hashes with different ending dates. Allow identical hashes across different accounts at the schema level.
 - [ ] Reject matching content within the same account even when PDF metadata differs. Reject a matching ending date with different content in M1. Defer interactive review.
 - [ ] Unsupported, ambiguous or malformed statements produce useful errors and no partial imports.
-- [x] Local extraction validates purchase and payment totals, reconciles the ending balance and reports the extracted record count.
-- [x] Synthetic tests cover successful Console upload requests and duplicate responses through the Engine HTTP client with a simulated server, and unsupported PDFs through StatementReader. Live SQL verification remains pending.
+
+### Infrastructure experiments
+
+- [x] **Console SQL connectivity experiment:** The retired Console experiment verified Azure SQL inserts and reads by ID using Microsoft Entra authentication. Two inserted records were independently confirmed in Azure SQL Query Editor and retrieved by ID after restarting the console, verifying persistence.
+- [x] **Azure Function-to-SQL read experiment:** The deployed, authenticated GET endpoint retrieves Hello World records by ID.
+- [x] **Azure Function-to-SQL write experiment:** The authenticated POST inserted a Hello World record in Azure SQL and returned HTTP 201 with the SQL-generated ID and UTC creation time. GET retrieved the new record by ID, confirming persistence.
 
 ## Completed infrastructure experiments
 
@@ -97,6 +145,10 @@ Both functions were deployed successfully through the VS Code Azure Functions ex
 ### Original financial database schema — Verified December 12, 2026
 
 Deployed and verified `FinancialInstitution`, `Account`, `Statement` and `FinancialTransaction` in the `Finance` schema in Azure SQL. This verification predates the revised schema and batch import Function.
+
+### Live statement import — Verified December 14, 2026
+
+The Console uploaded a Costco Visa statement through `POST /api/statements/import`. The imported data was confirmed in Azure SQL. The separate database integrity checks above remain open.
 
 ## Not included
 

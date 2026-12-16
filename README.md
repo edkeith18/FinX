@@ -19,7 +19,9 @@ See [Architecture](docs/architecture.md) and [Milestone 1 — FinX Hello World](
 
 Azure SQL reads and writes are verified through the deployed, function-key-protected Hello World GET and POST endpoints. The Console verifies Costco Visa balance reconciliation and displays the institution (Citibank), suggested account name (Costco Visa), primary account identifier, SHA-256 statement content hash, all extracted transactions and signed totals.
 
-Console upload and the M1 import Function are implemented and tested against Azure SQL. FinX.Web previews Costco Visa PDFs up to 20 MiB entirely in browser memory. File selection, drag-and-drop, reconciliation and the transaction grid were verified locally in Edge with synthetic data. Browser authentication, saving and retrieval are planned.
+Console upload and the M1 import Function are implemented and tested against Azure SQL.
+
+FinX.Web previews Costco Visa PDFs up to 20 MiB entirely in browser memory. The published Release files passed local Edge checks for selection, drag-and-drop, reconciliation and transaction display with synthetic data. The [Azure Static Web Apps workflow and setup guide](docs/azure-static-web-apps.md) are ready for the first deployment. Live verification, browser authentication, saving and retrieval are pending.
 
 | Project | Responsibility |
 |---|---|

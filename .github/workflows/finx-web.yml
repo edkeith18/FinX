@@ -1,0 +1,46 @@
+name: Deploy FinX.Web
+
+on:
+  push:
+    branches: [M1-Hello-World]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: finx-web-production
+  cancel-in-progress: false
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+
+jobs:
+  production:
+    # Manual runs must target the same branch as push deployments.
+    if: github.ref == 'refs/heads/M1-Hello-World'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - run: dotnet restore FinX.slnx
+      - run: dotnet build FinX.slnx -c Release --no-restore
+      - run: dotnet test FinX.slnx -c Release --no-build
+      - run: dotnet publish src/FinX.Web/FinX.Web.csproj -c Release --no-restore -o ./src/FinX.Web/bin/site
+
+      - name: Deploy published static files
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: upload
+          production_branch: M1-Hello-World
+          app_location: src/FinX.Web/bin/site/wwwroot
+          output_location: ''
+          skip_app_build: true
+          skip_api_build: true

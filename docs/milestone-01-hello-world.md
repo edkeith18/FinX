@@ -4,7 +4,7 @@
 
 On December 14, a Costco Visa statement was uploaded through the deployed import Function using `FinX.Console`. The resulting data was verified in Azure SQL. This confirms the live write path for a successful import.
 
-**Next step** — Deploy the locally verified FinX.Web preview to Azure Static Web Apps and verify it on the target devices. Browser authentication, saving and retrieval remain separate work.
+**Next step** — Follow the [Azure Static Web Apps setup guide](azure-static-web-apps.md) to configure the Free site and GitHub secret, run the first deployment and verify the public HTTPS site on the target devices. Browser authentication, saving and retrieval remain separate work.
 
 ## Goal
 
@@ -94,6 +94,7 @@ Local verification used headless Edge on Windows at 1280 × 850 and 375 × 812. 
 - [x] Display the in-memory transaction grid with correct dates, signs, order and repeated rows.
 - [x] Select another file without reloading. Invalid input clears stale results and produces a useful error.
 - [x] Verify that preview sends no PDF, extracted data or credentials over the network and retains no financial data after reload.
+- [x] Publish the trimmed Release build of FinX.Web and verify its static files independently of the development server. Local Edge checks passed for synthetic PDF selection, drops, reconciliation, the ledger, reload and zero requests during processing.
 - [ ] Deploy the preview to Azure Static Web Apps.
 - [ ] Verify the deployed preview on Windows.
 - [ ] Verify the deployed preview on macOS.

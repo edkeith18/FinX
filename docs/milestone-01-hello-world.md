@@ -4,7 +4,7 @@
 
 On December 14, a Costco Visa statement was uploaded through the deployed import Function using `FinX.Console`. The resulting data was verified in Azure SQL. This confirms the live write path for a successful import.
 
-**Next step** — Build a local statement preview in `FinX.Web`, then deploy it to Azure Static Web Apps. The existing Blazor WebAssembly home page displays the Engine version. Browser authentication, saving and retrieval follow preview verification.
+**Next step** — Deploy the locally verified FinX.Web preview to Azure Static Web Apps and verify it on the target devices. Browser authentication, saving and retrieval remain separate work.
 
 ## Goal
 
@@ -87,11 +87,13 @@ The local reference check confirmed 11 rows, including a payment with no sale da
 
 ### Browser preview and deployment
 
-- [ ] Select a PDF in the browser and show progress during processing.
-- [ ] Run PdfPig and the existing Engine shredder in WebAssembly. Match the Console metadata, hash, totals and reconciliation result.
-- [ ] Display the in-memory transaction grid with correct dates, signs, order and repeated rows.
-- [ ] Select another file without reloading. Invalid input clears stale results and produces a useful error.
-- [ ] Verify that preview sends no PDF, extracted data or credentials over the network and retains no financial data after reload.
+Local verification used headless Edge on Windows at 1280 × 850 and 375 × 812. Keyboard file selection and file drops produced the same three synthetic rows, including a payment without a sale date and two identical purchases. The preview matched the Console report and SHA-256 digest. No network requests occurred during processing, and reload cleared the preview. Multiple files, non-PDF input, a broken PDF, an unknown layout and inconsistent totals all allowed recovery. The browser limits input to one PDF up to 20 MiB.
+
+- [x] Select a PDF in the browser and show progress during processing.
+- [x] Run PdfPig and the existing Engine shredder in WebAssembly. Match the Console metadata, hash, totals and reconciliation result.
+- [x] Display the in-memory transaction grid with correct dates, signs, order and repeated rows.
+- [x] Select another file without reloading. Invalid input clears stale results and produces a useful error.
+- [x] Verify that preview sends no PDF, extracted data or credentials over the network and retains no financial data after reload.
 - [ ] Deploy the preview to Azure Static Web Apps.
 - [ ] Verify the deployed preview on Windows.
 - [ ] Verify the deployed preview on macOS.

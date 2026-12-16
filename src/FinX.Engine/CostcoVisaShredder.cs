@@ -35,13 +35,14 @@ internal sealed class CostcoVisaShredder : IStatementShredder
 
         var summary = PdfLine.Read(document.GetPage(3));
         var rows = ReadRows(summary, start, end);
-        if (rows.Count == 0 || rows.Where(r => r.Amount > 0).Sum(r => r.Amount) != Total("Purchases")
-            || rows.Where(r => r.Amount < 0).Sum(r => r.Amount) != Total("Payments")
-            || previous + rows.Sum(r => r.Amount) != balance)
+        var statement = new Statement("Citibank", "Costco Visa", ReadPrimaryAccount(document, cover, summary),
+            end, previous, balance, rows.AsReadOnly());
+        if (rows.Count == 0 || statement.PositiveTotal() != Total("Purchases")
+            || statement.NegativeTotal() != Total("Payments")
+            || !statement.BalancesReconcile())
             throw new InvalidDataException("Transactions do not reconcile with the statement totals.");
 
-        var account = ReadPrimaryAccount(document, cover, summary);
-        return new Statement("Citibank", "Costco Visa", account, end, previous, balance, rows.AsReadOnly());
+        return statement;
     }
 
     private static AccountIdentification ReadPrimaryAccount(PdfDocument document, PdfLine[] cover, PdfLine[] summary)

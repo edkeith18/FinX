@@ -1,0 +1,41 @@
+@using FinX.Engine
+@using System.Globalization
+
+<h1>@Value.SuggestedAccountName</h1>
+<p>@Value.FinancialInstitution · Primary account @(Value.PrimaryAccount.Identifier ?? Value.PrimaryAccount.Status.ToString()) · Ending @Date(Value.EndingDate)</p>
+<dl>
+    <div><dt>Previous balance</dt><dd>@Money(Value.PreviousBalance)</dd></div>
+    <div><dt>Total positive</dt><dd>@Money(Value.PositiveTotal())</dd></div>
+    <div><dt>Total negative</dt><dd>@Money(Value.NegativeTotal())</dd></div>
+    <div><dt>Net amount</dt><dd>@Money(Value.NetAmount())</dd></div>
+    <div><dt>Ending balance</dt><dd>@Money(Value.EndingBalance)</dd></div>
+</dl>
+<h2>Transactions (@Value.Transactions.Count)</h2>
+<div class="ledger" role="region" aria-label="Statement transactions" tabindex="0">
+    <table>
+        <thead><tr><th>Sale date</th><th>Post date</th><th>Description</th><th>Amount</th></tr></thead>
+        <tbody>
+            @foreach (var row in Value.Transactions)
+            {
+                <tr>
+                    <td>@(row.SaleDate is DateOnly sale ? Date(sale) : "—")</td>
+                    <td>@Date(row.PostDate)</td>
+                    <td>@row.Description</td>
+                    <td>@Money(row.Amount)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+<details>
+    <summary>Statement hash (SHA-256)</summary>
+    <code>@Hash</code>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public required Statement Value { get; set; }
+    [Parameter, EditorRequired] public required string Hash { get; set; }
+
+    private static string Money(decimal value) => value.ToString("$#,##0.00;-$#,##0.00", CultureInfo.InvariantCulture);
+    private static string Date(DateOnly value) => value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+}

@@ -39,7 +39,11 @@ public sealed record Statement(string FinancialInstitution, string SuggestedAcco
     decimal EndingBalance, IReadOnlyList<StatementTransaction> Transactions)
 {
     public bool BalancesReconcile() =>
-        PreviousBalance + Transactions.Sum(row => row.Amount) == EndingBalance;
+        PreviousBalance + NetAmount() == EndingBalance;
+
+    public decimal NetAmount() => Transactions.Sum(row => row.Amount);
+    public decimal PositiveTotal() => Transactions.Where(row => row.Amount > 0).Sum(row => row.Amount);
+    public decimal NegativeTotal() => Transactions.Where(row => row.Amount < 0).Sum(row => row.Amount);
 }
 
 public sealed record StatementTransaction(DateOnly? SaleDate, DateOnly PostDate, string Description, decimal Amount);

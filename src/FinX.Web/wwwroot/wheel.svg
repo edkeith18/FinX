@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-52 -52 104 104">
+ <defs>
+  <linearGradient id="gold" x2=".3" y2="1">
+   <stop stop-color="#ffedb0"/><stop offset=".45" stop-color="#b67b37"/><stop offset=".7" stop-color="#ffdc87"/><stop offset="1" stop-color="#976025"/>
+  </linearGradient>
+  <path id="arm" d="M-4-38L-3-48H3L4-38M-3-33L-5-8H5L3-33"/>
+  <g id="quarter"><use href="#arm"/><use href="#arm" transform="rotate(45)"/><path d="M-4-38L-3-48H3L4-38" transform="rotate(22.5)"/><path d="M-4-38L-3-48H3L4-38" transform="rotate(67.5)"/></g>
+ </defs>
+ <g fill="#dbac60"><use href="#quarter"/><use href="#quarter" transform="rotate(90)"/><use href="#quarter" transform="rotate(180)"/><use href="#quarter" transform="rotate(270)"/></g>
+ <g fill="none" stroke="url(#gold)"><circle r="36" stroke-width="9"/><circle r="29"/><circle r="10" stroke-width="7"/><circle r="4" stroke-width="3"/></g>
+</svg>

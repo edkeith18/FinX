@@ -1,7 +1,128 @@
 @page "/"
 @using FinX.Engine
 
-<PageTitle>FinX</PageTitle>
+<PageTitle>FinX · Statement Shredder</PageTitle>
+<header>
+    <div class="brand"><img src="wheel.svg" alt="" />FinX</div>
+    <span class="status" role="status">
+        <i class="@(busy ? "amber" : null)"></i>
+        @(busy ? "Processing" : statement != null ? "Reconciled" : "System ready")
+    </span>
+</header>
 
-<h1>FinX</h1>
-<p>Engine version @EngineInfo.Version</p>
+<main class="@(statement == null ? "intake" : "report")">
+    @if (statement is null)
+    {
+        <h1>Statement Shredder</h1>
+        <p>Extract and reconcile transactions from your PDF statement.</p>
+        <section class="frame @(busy ? "working" : null)" aria-label="Statement intake">
+            <div class="tray">
+                <img class="document" src="document.svg" alt="" />
+                <h2>@(busy ? "Reading your statement…" : "Drop your PDF statement here")</h2>
+                @if (busy)
+                {
+                    <progress aria-label="Extracting and reconciling"></progress>
+                }
+                else
+                {
+                    <span class="or">or</span>
+                    <span class="button">
+                        <svg width="21" height="18" viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                            <path d="M2 16V2h7l2 3h8v3M2 16l3-8h16l-3 8Z"/>
+                        </svg>
+                        Browse Files
+                    </span>
+                }
+                <small>Costco Visa · PDF only · @MaxMiB MiB max</small>
+            </div>
+            <InputFile @key="selection" OnChange="Read" disabled="@busy" multiple
+                       accept=".pdf,application/pdf" aria-label="Browse Files" />
+        </section>
+        @if (error != null)
+        {
+            <p role="alert">@error</p>
+        }
+    }
+    else
+    {
+        <StatementPreview Value="statement" Hash="@hash" />
+        <button class="button" @onclick="Reset">Shred another statement</button>
+    }
+    <footer>
+        <svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <rect x="2" y="8" width="12" height="9" rx="2"/><path d="M4 8V5a4 4 0 0 1 8 0v3M8 11v3"/>
+        </svg>
+        Processed locally in your browser. Nothing is uploaded.
+    </footer>
+</main>
+
+@code {
+    private const int MaxMiB = 20;
+    private const int MaxBytes = MaxMiB * 1024 * 1024;
+    private Statement? statement;
+    private string hash = "";
+    private string? error;
+    private bool busy;
+    private int selection;
+
+    private void Reset()
+    {
+        statement = null;
+        hash = "";
+        error = null;
+    }
+
+    private async Task Read(InputFileChangeEventArgs args)
+    {
+        if (busy || args.FileCount == 0) return;
+        Reset();
+        if (args.FileCount != 1)
+        {
+            error = "Choose just one PDF statement at a time.";
+            selection++;
+            return;
+        }
+
+        var file = args.File;
+        if (!file.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) || file.Size > MaxBytes)
+        {
+            error = $"Choose a PDF file no larger than {MaxMiB} MiB.";
+            selection++;
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            await using var source = file.OpenReadStream(MaxBytes);
+            using var pdf = new MemoryStream((int)file.Size);
+            await source.CopyToAsync(pdf);
+            pdf.Position = 0;
+            // Give the browser a paint opportunity before synchronous PDF parsing.
+            await Task.Delay(32);
+            var result = StatementReader.Read(pdf);
+            hash = Convert.ToHexString(StatementHasher.Compute(result));
+            statement = result;
+        }
+        catch (InvalidDataException ex)
+        {
+            error = ex.Message switch
+            {
+                "Unsupported or ambiguous statement format." => "Statement format not recognized. Try a Costco Visa statement from Citi.",
+                "Transactions do not reconcile with the statement totals." or "Closing balances disagree." =>
+                    "The statement totals do not reconcile. Check the balances and try a complete statement.",
+                "Only purchases and payments are supported." => ex.Message,
+                _ => "Unable to extract this statement. Try an original, complete, unlocked Costco Visa PDF."
+            };
+        }
+        catch (Exception)
+        {
+            error = "Unable to process this file. Check that it is a readable PDF and try again.";
+        }
+        finally
+        {
+            busy = false;
+            selection++;
+        }
+    }
+}
